@@ -1,8 +1,8 @@
 'use strict';
 // Draw the preview and the exported image from the same local coverage.
-const reportOptions={kind:'topics',name:'',query:'',range:'7',currency:''};
+const reportOptions={kind:'topics',name:'',query:'',range:'7',currency:'',category:0};
 const reportKinds=[['topics','Trending topics'],['news','Top news'],['hardware','Hardware news'],
- ['awards','Contracts & awards'],['saved','Saved stories']];
+ ['awards','Contracts & awards'],['saved','Favorite stories']];
 function reportRows(){
  const {kind,range,query,currency}=reportOptions;
  const match=t=>t.toLowerCase().includes(query.toLowerCase().trim());
@@ -16,11 +16,15 @@ function reportRows(){
  let filtered=items.filter(i=>match([i.story.title,i.story.summary,i.story.publisher,...i.terms].join(' ')));
  if(kind==='hardware')filtered=filtered.filter(isHardware);
  if(kind==='saved')filtered=filtered.filter(i=>i.story.saved);
+ if(kind==='category'){
+  const c=groupById(reportOptions.category);
+  filtered=c?filtered.filter(i=>categoryContains(c,i.story.url)):[];
+ }
  if(kind==='awards')filtered=filtered.filter(i=>i.topics.includes('Contracts & procurement')||
   /\b(contracts?|procurements?|tenders?|awarded|procures?)\b|\bawards?\b.*[$€£]/i.test(i.story.title));
  const rows=filtered.map(i=>{
   const s=i.story;
-  const record={name:s.title,detail:s.publisher+'  ·  '+stamp(s.published).split(',').slice(0,2).join(','),
+  const record={item:i,name:s.title,detail:s.publisher+'  ·  '+stamp(s.published).split(',').slice(0,2).join(','),
    metric:String(i.score),unit:'News score',label:s.publisher.slice(0,2).toUpperCase(),open:()=>showStory(s.url)};
   if(kind==='awards'){
    const m=s.title.match(/([$£€])\s*([\d,]+(?:\.\d+)?)\s*(trillion|billion|million|thousand|bn|[tbmk])?\b/i);
@@ -37,11 +41,15 @@ function reportRows(){
 }
 function reportPage(){
  const o=reportOptions,topics=o.kind==='topics',awards=o.kind==='awards';
+ const kinds=library.categories.length?[...reportKinds,['category','User category']]:reportKinds;
+ if(o.kind==='category'&&!library.categories.length){o.kind='news';return reportPage()}
+ if(!groupById(o.category))o.category=library.categories[0]?.id||0;
  const heading=input('Custom report title',o.name,85),filter=input(topics?'Filter by topic':'Filter by phrase or publisher',o.query,80);
  const img=el('canvas','poster'),links=div('stack report-links'),preview=div('paper',img);
  const save=btn('Export PNG','download',()=>send('png',{base64:img.toDataURL('image/png').split(',')[1]}),'primary');
  const controls=div('panel padded stack',row(icon('reports'),title('Report builder')),label('Report type'),
-  select(reportKinds,o.kind,v=>{o.kind=v;o.name=o.query=o.currency='';o.range=v==='awards'||v==='saved'?'0':'7';render()}),
+  select(kinds,o.kind,v=>{o.kind=v;o.name=o.query=o.currency='';o.range=['awards','saved','category'].includes(v)?'0':'7';render()}),
+  o.kind==='category'?select(library.categories.map(c=>[c.id,c.name]),o.category,v=>{o.category=+v;draw()}):null,
   awards?select([['','Sort by relevance'],['$','Headline amount · $'],['€','Headline amount · €'],['£','Headline amount · £']],o.currency,v=>{o.currency=v;draw()}):null,
   !topics?select([[1,'Last 24 hours'],[7,'Last 7 days'],[30,'Last 30 days'],[0,'All indexed stories']],o.range,v=>{o.range=v;draw()}):null,
   label('Content'),filter,heading,
@@ -50,9 +58,18 @@ function reportPage(){
     'Ranked by your local news score. Articles and their claims come from the listed publishers.'),save,el('hr'),title('Review sources',3),links);
  function draw(){
   const rows=reportRows();
-  const kind=reportKinds.find(k=>k[0]===o.kind)[1];
+  const kind=o.kind==='category'?groupById(o.category).name:kinds.find(k=>k[0]===o.kind)[1];
   save.disabled=!rows.length;
-  links.replaceChildren(...rows.map((r,i)=>btn((i+1)+'.  '+r.name,null,r.open,'text-btn')));
+  links.replaceChildren(...rows.map((r,i)=>{
+   const b=btn((i+1)+'.  '+r.name,null,r.open,'text-btn');
+   return r.item?storyTarget(b,r.item):keywordTarget(b,r.name);
+  }));
+  contextual(img,e=>{
+   const y=e.offsetY/img.clientHeight*img.height/2-248;
+   const r=y>=0&&y%151<136?rows[Math.floor(y/151)]:null;
+   return [{heading:'Top 5 report'},choice('Export PNG…','download',()=>save.click()),
+    ...(r?[null,...(r.item?storyActions(r.item,e):termActions(r.name))]:[])];
+  });
   if(!rows.length){
    preview.replaceChildren(blank('No matching stories','Change the report type, date range or phrase to see more results.'));
    return;

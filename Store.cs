@@ -6,7 +6,7 @@ using Microsoft.Data.Sqlite;
 namespace SignalWatch;
 
 /// <summary>One private SQLite connection per operation. Dates are UTC ticks.</summary>
-public sealed class Store
+public sealed partial class Store
 {
     private readonly string path;
     private readonly string connectionString;
@@ -15,7 +15,7 @@ public sealed class Store
     {
         path = Path.GetFullPath(dbPath);
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        connectionString = new SqliteConnectionStringBuilder { DataSource = path }.ToString();
+        connectionString = new SqliteConnectionStringBuilder { DataSource = path, ForeignKeys = true }.ToString();
         using var db = Open();
         using var cmd = db.CreateCommand();
         cmd.CommandText = "PRAGMA journal_mode=WAL";
@@ -25,7 +25,7 @@ public sealed class Store
         cmd.Transaction = tx;
         cmd.CommandText = "PRAGMA user_version";
         var version = Convert.ToInt32(cmd.ExecuteScalar());
-        if (version > 1) throw new InvalidDataException("This database requires a newer version of SignalWatch.");
+        if (version > 2) throw new InvalidDataException("This database requires a newer version of SignalWatch.");
         if (version == 0)
         {
             cmd.CommandText = """
@@ -50,6 +50,7 @@ public sealed class Store
             // Seed only once. Removing a built-in feed must survive a restart.
             foreach (var source in defaults) SaveSource(db, tx, source);
         }
+        if (version < 2) CreateWorkspace(cmd);
         tx.Commit();
     }
 
@@ -215,6 +216,7 @@ public sealed class Store
             WITH selected(id) AS (
                 SELECT id FROM (SELECT id FROM stories ORDER BY published DESC,id DESC LIMIT $limit)
                 UNION SELECT id FROM stories WHERE saved=1 OR vote<>0
+                UNION SELECT story_id FROM workspace_stories WHERE membership=1
             )
             SELECT url,title,summary_br,publisher,source_url,published,collected,profiles,vote,saved,seen
             FROM stories WHERE id IN selected ORDER BY published DESC,id DESC
@@ -292,7 +294,8 @@ public sealed class Store
         using var db = Open();
         using var cmd = db.CreateCommand();
         cmd.CommandText = """
-            DELETE FROM stories WHERE published<$cutoff AND collected<$cutoff AND vote=0 AND saved=0;
+            DELETE FROM stories WHERE published<$cutoff AND collected<$cutoff AND vote=0 AND saved=0
+              AND NOT EXISTS (SELECT 1 FROM workspace_stories WHERE story_id=stories.id AND membership=1);
             DELETE FROM notices WHERE time<$cutoff;
             PRAGMA optimize;
             PRAGMA wal_checkpoint(PASSIVE);

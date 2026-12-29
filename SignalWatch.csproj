@@ -9,7 +9,7 @@
     <ApplicationIcon>SignalWatch.ico</ApplicationIcon>
     <AssemblyName>SignalWatch</AssemblyName>
     <RootNamespace>SignalWatch</RootNamespace>
-    <Version>1.2.0</Version>
+    <Version>1.3.0</Version>
     <Authors>Jesse Lee Shelley (ultros)</Authors>
     <Copyright>Copyright © 2026 Jesse Lee Shelley (ultros). All rights reserved.</Copyright>
     <DefaultItemExcludes>$(DefaultItemExcludes);artifacts\**;verification\**</DefaultItemExcludes>

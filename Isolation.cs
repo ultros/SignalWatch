@@ -20,6 +20,9 @@ internal sealed partial class Dashboard
             ["app.js"] = "text/javascript", ["earth.json"] = "application/json",
             ["relief.bin"] = "application/octet-stream", ["map.js"] = "text/javascript",
             ["console.js"] = "text/javascript", ["console.css"] = "text/css",
+            ["actions.js"] = "text/javascript", ["category-match.js"] = "text/javascript",
+            ["workspace.js"] = "text/javascript", ["workspace.css"] = "text/css",
+            ["context.js"] = "text/javascript", ["context.css"] = "text/css",
             ["reports.js"] = "text/javascript", ["menu.js"] = "text/javascript"
         };
         web.Settings.AreDefaultScriptDialogsEnabled = false;

@@ -31,11 +31,11 @@ function fieldChart(items){
   const amount=count/items.length*100;
   const arc=svg('circle',{cx:70,cy:70,r:58,fill:'none',stroke:groupColor(g),'stroke-width':13,pathLength:100,
    'stroke-dasharray':Math.max(.2,amount-.42)+' 100','stroke-dashoffset':-position,transform:'rotate(-90 70 70)'});
-  arc.append(svg('title',{},g+' · '+count));chart.append(action(arc,()=>navigate('feed',{group:g,range:7})));position+=amount;
+  arc.append(svg('title',{},g+' · '+count));chart.append(keywordTarget(action(arc,()=>navigate('feed',{group:g,range:7})),g));position+=amount;
  }
  chart.append(svg('text',{x:70,y:73,'text-anchor':'middle',fill:'#f1f6fc','font-size':27,'font-weight':600},num(items.length)),
   svg('text',{x:70,y:91,'text-anchor':'middle',fill:'#90a4bc','font-size':11},'Stories'));
  return div('panel field-chart',panelHead('layers','Field distribution',small('7 days')),div('ring-body',chart,
-  div('ring-list',entries.map(([g,n])=>action(el('button','row',color(span('dot'),groupColor(g)),span('clip',g),fill(),span('num',num(n))),
-   ()=>navigate('feed',{group:g,range:7}))))));
+  div('ring-list',entries.map(([g,n])=>keywordTarget(action(el('button','row',color(span('dot'),groupColor(g)),span('clip',g),fill(),span('num',num(n))),
+   ()=>navigate('feed',{group:g,range:7})),g)))));
 }

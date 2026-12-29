@@ -37,6 +37,7 @@ internal sealed partial class Dashboard
         Controls.Add(_bar);
         var file = TopMenu("&File");
         Add(file, "&Add feed…", () => MenuCommand("source"), "Ctrl+N");
+        Add(file, "New user &category…", () => MenuCommand("category"), "Ctrl+Shift+N");
         Add(file, "&Scan now", () => _ = ScanAsync(), "F5");
         Separator(file);
         Add(file, "&Export stories to CSV…", () => MenuCommand("export"), "Ctrl+E");
@@ -62,8 +63,8 @@ internal sealed partial class Dashboard
         var view = TopMenu("&View");
         foreach (var (caption,page) in new (string,string)[]
         {
-            ("&Overview","overview"), ("&News feed","feed"), ("&Emerging topics","trend"),
-            ("&Topic tree","tree"), ("&Hardware","hardware"), ("&Saved stories","saved"),
+            ("&Overview","overview"), ("&My workspace","library"), ("&News feed","feed"), ("&Emerging topics","trend"),
+            ("&Topic tree","tree"), ("&Hardware","hardware"), ("Favorite &stories","saved"),
             ("SEO && &AEO","seo"), ("Top 5 &reports","reports"), ("A&lerts","alerts"), ("So&urces","sources")
         }) Add(view,caption,()=>Route(page));
         Separator(view);

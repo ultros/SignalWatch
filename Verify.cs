@@ -49,6 +49,14 @@ internal sealed partial class Dashboard
         if (_bar.Visible || _view.Bounds != ClientRectangle) throw new Exception("Full screen did not fill the window.");
         await Shot("overview");
         if (_topMenus.Count != 6 || _view.Top != (_bar.Visible ? _bar.Bottom : 0)) throw new Exception("Menu layout mismatch.");
+        if (Environment.GetCommandLineArgs().Contains("--workspace"))
+        {
+            await VerifyWorkspaceAsync(Js,Check,Shot);
+            await Check("workspace without dashboard errors", "issues.length===0");
+            Log("Done");
+            Quit();
+            return;
+        }
         if (Environment.GetCommandLineArgs().Contains("--layout"))
         {
             foreach (var (id,width,height) in new[] { ("laptop",1366,768), ("compact",960,580), ("wide",1920,1080), ("qhd",2560,1440), ("ultra",3440,1440) })

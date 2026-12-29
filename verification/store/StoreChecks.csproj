@@ -9,6 +9,7 @@
   <ItemGroup>
     <Compile Include="../../Models.cs" />
     <Compile Include="../../Store.cs" />
+    <Compile Include="../../WorkspaceStore.cs" />
     <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.15" />
   </ItemGroup>
 </Project>

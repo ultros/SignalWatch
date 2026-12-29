@@ -43,7 +43,7 @@ function showAbout(){
   el('hr'),updatePanel());
 }
 const shortcuts=[
- ['Add a feed','Ctrl+N'],['Scan now','F5'],['Find stories','Ctrl+K'],
+ ['Add a feed','Ctrl+N'],['Scan now','F5'],['Find stories','Ctrl+K'],['My workspace','Ctrl+Shift+L'],['New user category','Ctrl+Shift+N'],['Context menu','Shift+F10'],
  ['Export stories to CSV','Ctrl+E'],['Back up the database','Ctrl+Shift+B'],
  ['Watch a term','Ctrl+Shift+W'],['Settings','Ctrl+,'],['Full screen','F11'],
  ['Move to another monitor','Ctrl+Shift+← / →'],['Quick start','F1'],['Keyboard shortcuts','Ctrl+/'],['Exit SignalWatch','Ctrl+Q']
@@ -53,7 +53,8 @@ function showGuide(){
   title('1. Collect news',3),muted('Use Scan now to read enabled sources. Choose an interval under Settings. Minimize to keep monitoring in the tray. The gauge shows the highest story score in the past week.'),
   title('2. Follow topics',3),muted('Add a term under Edit. Select a map marker for mentions or expand the map to explore. Click a headline to see the source and score. Press F11 to switch between full screen and the desktop.'),
   title('3. Tune your results',3),muted('Rate stories to adjust local ranking. Mute a subject to silence its notifications without removing coverage.'),
-  title('4. Share a report',3),muted('Create a Top 5 infographic or export stories to CSV. Check source claims before sharing.'),
+  title('4. Organize coverage',3),muted('Right-click a story to add it to Favorites or a user category. Right-click a topic or selected text to link a keyword. My workspace shows your collections and the reasons articles match.'),
+  title('5. Share a report',3),muted('Create a Top 5 infographic or export stories to CSV. Check source claims before sharing.'),
   div('wrap',btn('Keyboard shortcuts',null,showKeys),externalButton('Online guide','guide')));
 }
 function showKeys(){
@@ -86,9 +87,11 @@ function handleMenu({command,text}){
   case 'keys':showKeys();break;
   case 'watch':case 'mute':askTerm(command);break;
   case 'source':addSource();break;
+  case 'library':navigate('library');break;
+  case 'category':editCategory();break;
   case 'backup':send('backup');break;
   case 'export':
-   exportStories(['feed','saved','hardware'].includes(state.page)?filtered(state.filters):
+   exportStories(state.page==='library'?workspaceItems():['feed','saved','hardware'].includes(state.page)?filtered(state.filters):
     state.page==='overview'?filtered({view:state.tab}):data.result.items);break;
   case 'select':case 'cut':case 'paste':case 'undo':case 'redo':editText(command,text);break;
  }
@@ -102,7 +105,7 @@ window.addEventListener('keydown',e=>{
  if(e.altKey)return;
  let command;
  if(e.ctrlKey){
-  if(e.shiftKey)command=({b:'backup',w:'watch'})[key];
+  if(e.shiftKey)command=({b:'backup',w:'watch',l:'library',n:'category'})[key];
   else command=({n:'source',e:'export','/':'keys',',':'settings',q:'quit'})[key];
  }else if(e.key==='F1')command='guide';
  if(!command)return;

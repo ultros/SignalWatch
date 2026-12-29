@@ -227,6 +227,15 @@ function worldPanel(){
   drag=null;if(p&&clicked)navigate('feed',{location:p.name,range});
  };
  map.onpointerleave=()=>bubble.hidden=true;map.onpointercancel=()=>drag=null;
+ contextual(map,e=>{
+  const p=hit(e);
+  return [...(p?[{heading:p.name},choice('View coverage','feed',()=>navigate('feed',{location:p.name,range})),
+     ...termActions(p.name).slice(1,3),null]:[]),
+   choice('Locations mentioned','globe',list),
+   choice(state.mapOnly?'Restore dashboard':'Expand map','full',()=>expand.click()),
+   choice(playMap?'Pause motion':'Play motion',playMap?'pause':'play',()=>pause.click()),
+   choice('Reset map','aim',()=>controls.lastChild.click())];
+ });
  const resize=new ResizeObserver(repaint);
  const wake=()=>{if(!document.hidden&&!timer)repaint()};
  syncMotion=()=>{

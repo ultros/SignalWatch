@@ -1,7 +1,7 @@
 'use strict';
 let data,mode=2,screens=1,progress={},popupStory,toastTimer;
 const names={overview:'Overview',feed:'News feed',trend:'Emerging topics',tree:'Topic tree',hardware:'Hardware',
- seo:'SEO & AEO',reports:'Top 5 reports',saved:'Saved stories',alerts:'Alerts',sources:'Sources',settings:'Settings'};
+ seo:'SEO & AEO',reports:'Top 5 reports',saved:'Favorite stories',library:'My workspace',alerts:'Alerts',sources:'Sources',settings:'Settings'};
 let state={page:'overview',mapRange:7,tab:'top',filters:{},limit:50,seo:'keywords',trend:'all',tree:'Cybersecurity'};
 const main=$('#main'),popup=$('#popup');
 function groupOf(i){return i.topics.map(t=>data.byTopic.get(t)).find(Boolean)||data.bySource.get(i.story.sourceUrl)||'Other'}
@@ -24,11 +24,12 @@ function toast(t){
  n.textContent=t;n.classList.add('visible');
  clearTimeout(toastTimer);toastTimer=setTimeout(()=>n.classList.remove('visible'),3900);
 }
-function closeDialog(){popupStory=null;popup.close()}
+function closeDialog(){hideContext(false);popupStory=null;popup.close()}
 popup.oncancel=()=>popupStory=null;
 popup.onclick=e=>{if(e.target===popup){const r=popup.getBoundingClientRect();
  if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closeDialog()}};
 function modal(...children){
+ hideContext(false);
  popupStory=null;popup.className='modal';
  popup.replaceChildren(tool('close','Close',closeDialog,'x'),stack(...children));
  if(!popup.open)popup.showModal();
@@ -44,18 +45,19 @@ function showStory(url){
  const less=btn('Less like this','up',()=>vote(-1),'button less'+(s.vote===-1?' bad':''));
  const terms=item.terms.length?item.terms:[s.publisher];
  const body=stack(row(score(item),chip(groupOf(item),groupColor(groupOf(item))),fill(),
-  saveButton(s),tool('close','Close',closeDialog)),title(s.title,1),
+  saveButton(s),storyOptions(item),tool('close','Close',closeDialog)),title(s.title,1),
   div('byline',s.publisher,'  ·  ',stamp(s.published)),div('article-text',s.summary||'No summary provided by this publisher.'),
   row(btn('Open source','external',()=>send('open',{url}),'primary'),small(new URL(url).hostname)),
+  storyFolders(item),
   el('hr'),row(title('Why this score?'),fill(),muted(item.score+' / 100')),
   div('reasons',item.reasons.map(r=>row(icon('check',15),r))),row(more,less),
   el('hr'),title('Related alerts'),muted('Mute a subject to stop its tray notifications. Matching articles will remain visible.'),
   terms.map(t=>{
    const off=has(data.config.muted,t);
-   return div('topic-line',btn(t,null,()=>navigate('feed',item.terms.length?{term:t}:{publisher:t}),'text-btn clip'),
-     fill(),watchButton(t),btn(off?'Unmute':'Mute',off?'alerts':'mute',()=>send('mute',{term:t,add:!off}),'button slim'));
+   return keywordTarget(div('topic-line',btn(t,null,()=>navigate('feed',item.terms.length?{term:t}:{publisher:t}),'text-btn clip'),
+     fill(),watchButton(t),btn(off?'Unmute':'Mute',off?'alerts':'mute',()=>send('mute',{term:t,add:!off}),'button slim')),t);
   }));
- popup.className='drawer';popup.replaceChildren(body);
+ popup.className='drawer';popup.replaceChildren(storyTarget(body,item));
  if(!popup.open)popup.showModal();
  popup.scrollTop=old;
  if(!s.seen){s.seen=true;send('seen',{url,value:1})}
@@ -64,9 +66,9 @@ function render(){
  if(!data)return;
  const previous=main.scrollTop;
  const scrolls=[...main.querySelectorAll('[data-scroll]')].map(n=>[n.dataset.scroll,n.scrollTop]);
- disposeMap();
+ hideContext(false);disposeMap();
  shell();
- const pages={overview,feed:feedPage,saved:feedPage,hardware:feedPage,tree:topicTree,trend:trendsPage,
+ const pages={overview,library:workspacePage,feed:feedPage,saved:feedPage,hardware:feedPage,tree:topicTree,trend:trendsPage,
   seo:seoPage,reports:window.reportPage,alerts:alertsPage,sources:sourcesPage,settings:settingsPage};
  main.replaceChildren(pages[state.page]());
  for(const [key,y] of scrolls){
@@ -86,8 +88,10 @@ window.chrome.webview.addEventListener('message',e=>{
   const fields=new Map([['InfoSec','Cybersecurity'],['Privacy','Identity & privacy'],['Public policy','Policy & trust'],['Infrastructure','Critical infrastructure']]);
   m.bySource=new Map(m.sources.map(s=>[s.url,fields.get(s.group)||s.group]));
   m.groups=[...new Set(m.catalog.map(t=>t.group))];
+  for(const i of m.result.items)i.fields=[...new Set([groupOf(i),...i.topics.map(t=>m.byTopic.get(t)).filter(Boolean)])];
   m.emerging=new Set(m.result.trends.filter(t=>t.emerging).map(t=>t.name));
   m.week=m.result.items.filter(i=>age(i.story.published)<7*day);
+  indexWorkspace();
   if(state.seoTopic&&!m.result.trends.some(t=>t.name===state.seoTopic))state.seoTopic='';
   render();
  }
@@ -99,6 +103,7 @@ window.chrome.webview.addEventListener('message',e=>{
  if(m.type==='visibility'){mapVisible=m.visible;syncMotion()}
  if(m.type==='route')navigate(m.page);
  if(m.type==='updates')displayUpdate(m);
+ if(m.type==='workspace')receiveWorkspace(m);
  if(m.type==='menu')handleMenu(m);
  if(m.type==='toast')toast(m.message);
  if(m.type==='added')closeDialog();

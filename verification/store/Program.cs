@@ -9,6 +9,17 @@ static void Check(bool condition, string name)
     Console.WriteLine("PASS " + name);
 }
 
+static void Reject(Action action, string name)
+{
+    try { action(); }
+    catch (Exception ex) when (ex is InvalidOperationException or ArgumentException)
+    {
+        Console.WriteLine("PASS " + name);
+        return;
+    }
+    throw new Exception("Expected rejection: " + name);
+}
+
 var folder = Directory.CreateTempSubdirectory("signalwatch-store-");
 try
 {
@@ -91,8 +102,77 @@ try
     });
     Check(inserted == 250 && store.Stories().Count == 253, "overlapping writes insert each URL once");
 
+    // Recreate the exact pre-workspace schema on this populated test archive.
+    using (var legacy = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = dbPath }.ToString()))
+    {
+        legacy.Open();
+        using var cmd = legacy.CreateCommand();
+        cmd.CommandText = """
+            DROP TABLE workspace_stories;
+            DROP TABLE workspace_terms;
+            DROP TABLE workspace_categories;
+            PRAGMA user_version=1;
+            """;
+        cmd.ExecuteNonQuery();
+    }
+    store = new Store(dbPath, [source, second]);
+    Check(store.Workspace() is { Categories.Length: 0, StarredTerms.Length: 0 }
+        && store.Stories().Count == 253 && store.Stories().Single(s => s.Url == item.Url).Saved
+        && store.Settings().Muted.Single() == "AI" && store.Notices().Single() == alert
+        && store.Sources().Count == 1, "1.2 archive migrates with stories, favorites and settings intact");
+    int tech = store.SaveCategory(0, "  Énergie  ", 0);
+    int extra = store.SaveCategory(0, "Editor's desk", 7);
+    Reject(() => store.SaveCategory(0, "éNERGIE", 1), "case-insensitive category uniqueness");
+    Reject(() => store.SaveCategory(extra, "E\u0301nergie", 1), "Unicode normalization avoids duplicate rename");
+    Reject(() => store.SaveCategory(0, " \t ", 2), "blank category rejected");
+    Reject(() => store.SaveCategory(0, new string('n', 61), 2), "oversized name rejected");
+    Reject(() => store.SaveCategory(0, "Other", 8), "invalid color rejected");
+    Reject(() => store.LinkKeyword(tech, new string('K', 121), true), "oversized keyword rejected");
+    Reject(() => store.StarTerm("csv\ndata", true), "control characters rejected");
+    Reject(() => store.SetMembership(tech, item.Url, 2), "invalid membership rejected");
+    Reject(() => store.SetMembership(tech, "unknown", 1), "unknown story rejected");
+    var term = "Énergie d'aujourd'hui";
+    store.LinkKeyword(tech, term, true);
+    store.LinkKeyword(tech, term.ToUpperInvariant(), true);
+    store.LinkKeyword(extra, term, true);
+    store.StarTerm(term, true);
+    store.StarTerm(term.ToLowerInvariant(), true);
+    store.LinkKeyword(extra, term.ToUpperInvariant(), false);
+    var collection = store.Workspace();
+    Check(collection.StarredTerms.Single() == term
+        && collection.Categories.Single(c => c.Id == tech).Keywords.Single() == term
+        && collection.Categories.Single(c => c.Id == extra).Keywords.Length == 0,
+        "keyword links and favorites deduplicate independently and preserve spelling");
+    store.StarTerm(term.ToUpperInvariant(), false);
+    Check(store.Workspace().StarredTerms.Length == 0, "keyword favorite removable independent of links");
+    store.StarTerm(term, true);
+    store.Ingest(new FetchResult(checkedSource, [expired]));
+    store.SetMembership(tech, expired.Url, 1);
+    store.SetMembership(extra, expired.Url, 1);
+    store.SetMembership(extra, expired.Url, -1);
+    store.SetMembership(tech, item.Url, -1);
+    store.Maintain();
+    Check(store.Stories(0).Single(s => s.Url == expired.Url) is { Saved: false, Vote: 0 }
+        && store.Workspace().Categories.Single(c => c.Id == extra).Excluded.Single() == expired.Url,
+        "manual category pin survives pruning and remains independent of favorites and other exclusions");
+    store.SetMembership(tech, expired.Url, 0);
+    store.Maintain();
+    Check(store.Stories().Count == 253 && store.Workspace().Categories.Single(c => c.Id == extra).Excluded.Length == 0,
+        "cleared pin resumes retention and deleting a story removes its exclusions");
+    store.SetMembership(tech, bookmark.Url, 1);
+    store.SaveCategory(tech, "Energy · 健康", 5);
+    store = new Store(dbPath, []);
+    var kept = store.Workspace().Categories.Single(c => c.Id == tech);
+    Check(kept.Name == "Energy · 健康" && kept.Color == 5 && kept.Included.Single() == bookmark.Url
+        && kept.Excluded.Single() == item.Url && kept.Keywords.Single() == term, "category edits, links and overrides survive reload");
+
     var archive = Path.Combine(folder.FullName, "backups", "snapshot.sqlite.gz");
     store.Backup(archive);
+    store.DeleteCategory(tech);
+    Check(store.Workspace().Categories.Single().Id == extra && store.Workspace().StarredTerms.Single() == term
+        && store.Stories().Any(s => s.Url == bookmark.Url && s.Saved),
+        "deleting a category leaves other categories and favorites intact");
+    Reject(() => store.LinkKeyword(tech, "New term", true), "stale category actions rejected");
     store.Feedback(item.Url, vote: 0, saved: false);
     var copy = Path.Combine(folder.FullName, "restored.sqlite");
     using (var input = File.OpenRead(archive))
@@ -103,6 +183,8 @@ try
     Check(restored.Stories().Count == 253 && restored.Stories().Single(s => s.Url == item.Url).Saved
         && restored.Settings().IntervalHours == 12 && restored.Notices().Single() == alert,
         "gzip backup includes WAL, remains independently readable and consistent");
+    Check(restored.Workspace().Categories.Single(c => c.Id == tech).Included.Single() == bookmark.Url
+        && restored.Workspace().StarredTerms.Single() == term, "backup includes workspace and favorite terms");
 }
 finally
 {

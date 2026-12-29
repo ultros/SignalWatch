@@ -2,9 +2,24 @@
 
 A Windows news monitor for emerging technology, cybersecurity, biosecurity, hardware and related fields. SignalWatch collects public RSS and Atom feeds, ranks stories locally and shows which topics are gaining coverage across publishers.
 
-**[Download the Windows x64 installer](https://github.com/ultros/SignalWatch/releases/download/v1.2.0/SignalWatch-1.2.0-win-x64-Setup.exe)** · [Releases and SHA-256 checksums](https://github.com/ultros/SignalWatch/releases) · [License](LICENSE)
+**[Download the Windows x64 installer](https://github.com/ultros/SignalWatch/releases/download/v1.3.0/SignalWatch-1.3.0-win-x64-Setup.exe)** · [Releases and SHA-256 checksums](https://github.com/ultros/SignalWatch/releases) · [License](LICENSE)
+
+**Upgrading from 1.2 or earlier?** Use **Settings → Save compressed backup** before upgrading if you might return to the old version. First launch upgrades the local database and preserves your existing bookmarks as favorites. Older versions cannot open the upgraded database.
 
 ![Full-screen SignalWatch dashboard with the peak story score, global coverage, rising topics and ranked news](docs/overview.png)
+
+## My workspace
+
+Open **My workspace** or press **Ctrl+Shift+L**. Use the star next to a headline to add it to Favorites. You can keep a story in several categories independently of its star.
+
+1. Right-click a story and choose **Add to category → New user category**. Choose a name and color. You can also create an empty category with **Ctrl+Shift+N**.
+2. Right-click a topic, keyword or phrase selected in an article and choose **Link keyword to category**. You can also use **Link keyword** in the category itself. Any linked keyword can bring in a story. Matching checks whole words and phrases in headlines, summaries, publisher names, topics, terms and fields. It applies to the current dashboard and updates after scans.
+3. Inside a category, see why each story was included. Use **Keep in category** on an automatic match to retain it even if you remove its keyword. **Hide from this category** suppresses a match only here. Choose **Hidden** in the filter to restore it.
+4. Use the category's **…** menu to change the name or color, make a Top 5 report, export CSV or delete the category. Deleting a category leaves the stories and favorites intact. Use the download button to export just the filtered results.
+
+Favorite keywords create quick views. The separate watchlist adjusts ranking. Right-clicking objects such as source rows, map locations and report entries shows actions specific to each. Use **Shift+F10** on a focused control or **…** in the workspace or article drawer. Use the arrow keys to move through menus and **Esc** to dismiss them.
+
+![A personal category with linked keywords, a manually filed story and automatic matches](docs/workspace.png)
 
 ## Full-screen dashboard
 
@@ -19,7 +34,7 @@ On a multi-monitor desktop, use the monitor button or **Ctrl+Shift+Left / Right*
 1. Install on Windows 10 or 11 x64 with the [Microsoft Edge WebView2 Evergreen Runtime](https://developer.microsoft.com/microsoft-edge/webview2/). Setup installs for the current user and includes the .NET runtime. The release is unsigned. Compare the file hash with the release checksum before installation.
 2. Open **SignalWatch** from Start. The first run contacts 24 public feeds and checks publisher navigation for public profile links. Results will vary with publisher activity and availability. No account or API key is required.
 3. Use **Topic tree** to explore 136 topics across 11 fields. Add terms to your watchlist or click a topic to open matching stories. **Hardware** includes privacy wearables, biometrics, sensors, processors and device security.
-4. Open a headline for its summary, source, ranking explanation, bookmark, feedback and mute controls. **More like this** and **Less like this** influence future rankings through locally stored topic and publisher preferences.
+4. Open a headline for its summary, source, ranking explanation, favorites, categories, feedback and mute controls. **More like this** and **Less like this** influence future rankings through locally stored topic and publisher preferences.
 5. Set the scan interval in **Settings**. Scans run every hour by default. Other options are 12 hours, 24 hours and weekly. An overdue scan runs when the app next starts or wakes. A feed can drop older entries between scans.
 6. **Alerts** controls notifications, minimum score, repeat limits and muted topics. Windows notification settings govern whether a balloon appears. Muting suppresses notifications while leaving matching news available.
 
@@ -57,13 +72,13 @@ Checks send the app version in the request to GitHub. Your feeds, stories and pr
 
 ## Top 5 reports
 
-Select a topic, news, hardware, contracts or saved-story report. Filter the coverage, edit the title and review the source links before exporting a high-resolution PNG. If fewer than five matching items are available, the report uses the number found. Contract amount mode extracts the first currency amount from a headline and compares matching currency symbols only. A figure may describe a ceiling, estimate or unrelated quantity. Check the original source before quoting a value.
+Select a topic, news, hardware, contracts, favorites or user category report. Filter the coverage, edit the title and review the source links before exporting a high-resolution PNG. If fewer than five matching items are available, the report uses the number found. Contract amount mode extracts the first currency amount from a headline and compares matching currency symbols only. A figure may describe a ceiling, estimate or unrelated quantity. Check the original source before quoting a value.
 
 ![The report builder previews a five-row infographic with publisher attribution](docs/reports.png)
 
 ## Storage and privacy
 
-The Windows account's local data folder at `%LOCALAPPDATA%\SignalWatch` contains `signals.sqlite` and a dedicated WebView2 profile. SQLite uses write-ahead logging. Story summaries use Brotli. Unmarked articles older than 120 days by both collection and publication date are pruned during maintenance. Saved and rated articles are kept. The dashboard analyzes the 5,000 most recent items plus all saved and rated items.
+The Windows account's local data folder at `%LOCALAPPDATA%\SignalWatch` contains `signals.sqlite` and a dedicated WebView2 profile. SQLite uses write-ahead logging. Story summaries use Brotli. Unmarked articles older than 120 days by both collection and publication date are pruned during maintenance. The dashboard analyzes the 5,000 most recent items plus all favorites, rated stories and manually filed stories. Those three groups are kept beyond the retention period. Automatic keyword matches alone follow normal retention.
 
 **Settings → Save compressed backup** writes a gzip-compressed, consistent SQLite snapshot. The database and backups are unencrypted. To restore, exit the app fully, preserve the existing database and any associated WAL and SHM files together in a separate folder, then decompress the chosen backup as `signals.sqlite` in the original directory. Uninstall keeps user data.
 
@@ -73,7 +88,7 @@ Setup offers to use the installed Microsoft .NET host for shortcuts when availab
 
 ## Build and verify an unchanged copy
 
-From the repository root in PowerShell, use a .NET SDK supporting .NET 10 Windows Desktop. Inno Setup 6.7 or later is needed to build the installer. Node is used for the stand-alone location tests only.
+From the repository root in PowerShell, use a .NET SDK supporting .NET 10 Windows Desktop. Inno Setup 6.7 or later is needed to build the installer. Node runs the stand-alone location and category tests.
 
 ```powershell
 dotnet build SignalWatch.csproj -c Release
@@ -86,9 +101,11 @@ dotnet run --project verification/store -c Release
 dotnet run --project verification/feeds -c Release
 dotnet run --project verification/updates -c Release -- --live
 node verification/locations/check.cjs
+node verification/categories/check.cjs
 dotnet build SignalWatch.csproj -c Debug
 dotnet .\bin\Debug\net10.0-windows\SignalWatch.dll --verify --live --check-update
 dotnet .\bin\Debug\net10.0-windows\SignalWatch.dll --verify --layout
+dotnet .\bin\Debug\net10.0-windows\SignalWatch.dll --verify --workspace
 .\Publish.ps1
 ```
 

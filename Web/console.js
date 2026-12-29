@@ -6,7 +6,7 @@ Object.assign(paths,{
  aim:'M20 12a8 8 0 1 1-16 0 8 8 0 0 1 16 0 M12 2v5m0 10v5M2 12h5m10 0h5'
 });
 const consoleCyan='#42e9e2', amber='#ffb454', red='#ff686f';
-const workspace=['feed','trend','tree','hardware','saved','seo','reports','alerts','sources','settings'];
+const workspace=['feed','trend','tree','hardware','library','seo','reports','alerts','sources','settings'];
 const slot=(cls,key,...children)=>{
  const node=div(cls,...children);node.dataset.scroll=key;return node;
 };
@@ -15,11 +15,12 @@ function gotoPage(k){
  navigate(k);
 }
 function navButton(k,compact=false){
- const n=k==='alerts'?unread():k==='saved'?data.result.items.filter(i=>i.story.saved).length:0;
+ const n=k==='alerts'?unread():k==='library'?data.result.items.filter(i=>i.story.saved).length:0;
  const node=el('button',compact?'launch':'nav'+(k===state.page?' active':''),
   icon(k,18),span('nav-label',names[k]),fill(),n?span('badge',num(n)):null,compact?icon('right',14):null);
  node.setAttribute('aria-label',names[k]);
- return hint(action(node,()=>gotoPage(k)),names[k]);
+ node.dataset.page=k;
+ return contextual(hint(action(node,()=>gotoPage(k)),names[k]),()=>pageActions(k));
 }
 function shell(){
  const front=state.page==='overview',cfg=data.config;
@@ -122,6 +123,7 @@ function peakPanel(){
  hint(face,peak?peak.story.title:'No coverage in the last 7 days');
  const metric=(key,text,n,c)=>color(action(el('button','gauge-metric',span('num',num(n)),text),
   ()=>navigate('feed',{view:key,range:7})),c);
+ if(peak)storyTarget(face,peak);
  return div('panel priority-panel',panelHead('priority','Peak story score',small('7D')),face,
   div('gauge-stats',metric('high','High priority',week.filter(i=>i.score>=60).length,amber),
    metric('urgent','Urgent',week.filter(i=>i.urgent).length,red)));
@@ -134,7 +136,7 @@ function momentumPanel(){
    const v=buckets(data.week.filter(i=>i.terms.includes(t.name)),7);
    const open=action(el('button','trend-item',span('clip',t.name),spark(v,consoleCyan,true),delta(t)),
     ()=>navigate('feed',{term:t.name,range:7}));
-   return hint(open,t.name+' · '+num(t.recent)+' stories in 7 days');
+   return keywordTarget(hint(open,t.name+' · '+num(t.recent)+' stories in 7 days'),t.name);
   })));
 }
 function fieldsPanel(){
@@ -148,7 +150,7 @@ function fieldsPanel(){
   !list.length?blank('No recent stories'):slot('field-list','fields',list.map(([g,n])=>{
    const bar=el('i');bar.style.width=(n/list[0][1]*100)+'%';
    const node=el('button','field-line',row(span('clip',g),fill(),span('num',num(n))),div('meter',bar));
-   return action(hint(node,g+' · '+n+' stories'),()=>navigate('feed',{group:g,range:7}));
+   return keywordTarget(action(hint(node,g+' · '+n+' stories'),()=>navigate('feed',{group:g,range:7})),g);
   })));
 }
 function sourcePanel(){

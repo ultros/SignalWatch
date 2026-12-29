@@ -4,7 +4,7 @@ function score(i){
  return hint(color(span('score',String(i.score).padStart(2,'0')),tone),i.reasons.join('\n'));
 }
 function saveButton(s){
- return tool('saved',s.saved?'Remove bookmark':'Save story',e=>{
+ return tool('star',s.saved?'Remove from favorites':'Add to favorites',e=>{
   e.stopPropagation();send('save',{url:s.url,value:+!s.saved});
  },s.saved?'bookmarked':'bookmark');
 }
@@ -18,9 +18,10 @@ function storyTable(items,limit){
     const s=i.story,g=groupOf(i);
     const open=action(el('button','headline',i.urgent?span('urgent','Urgent'):null,s.title),()=>showStory(s.url));
     const line=div('story-columns story'+(s.seen?' seen':''),score(i),hint(open,s.title),
-     chip(g,groupColor(g)),hint(span('publisher clip',s.publisher),s.publisher),
+     contextual(chip(g,groupColor(g)),()=>storyAndKeyword(i,termActions(g))),
+     contextual(hint(span('publisher clip',s.publisher),s.publisher),()=>storyAndKeyword(i,publisherActions(s.publisher))),
      hint(span('time',ago(s.published)),stamp(s.published)),saveButton(s));
-    return action(line,e=>{if(!e.target.closest('button'))showStory(s.url)});
+    return storyTarget(action(line,e=>{if(!e.target.closest('button'))showStory(s.url)}),i);
   }));
 }
 function delta(t){
@@ -80,8 +81,8 @@ function feedPage(){
  if(hardware)top=div('panel padded stack',row(icon('hardware'),title('Hardware topics'),fill(),small('Publisher claims may be unverified')),
     div('wrap',data.catalog.filter(t=>t.group==='Hardware').map(t=>{
      const count=data.result.items.filter(i=>i.topics.includes(t.name)).length;
-     return hint(btn(t.name+'  ·  '+count,null,()=>change('term',f.term===t.name?'':t.name),
-      'button slim'+(f.term===t.name?' good':'')),t.keywords.join(', '));
+     return keywordTarget(hint(btn(t.name+'  ·  '+count,null,()=>change('term',f.term===t.name?'':t.name),
+      'button slim'+(f.term===t.name?' good':'')),t.keywords.join(', ')),t.name);
     })));
  return stack(top,div('panel',filters,storyTable(items,state.limit),more));
 }
@@ -89,7 +90,7 @@ function feedPage(){
 function watchlist(){
  const list=data.config.watchTerms;
  return div('panel padded stack',row(icon('watch'),title('My watchlist'),fill(),btn('Add term','plus',()=>askTerm('watch'))),
-  list.length?div('wrap',list.map(t=>row(btn(t,null,()=>navigate('feed',{term:t}),'text-btn'),watchButton(t)))):
+  list.length?div('wrap',list.map(t=>keywordTarget(row(btn(t,null,()=>navigate('feed',{term:t}),'text-btn'),watchButton(t)),t))):
   muted('Watch a topic or add a phrase to boost matching news and filter the feed.'));
 }
 function topicTree(){
@@ -98,20 +99,21 @@ function topicTree(){
  const left=div('panel branch-list',panelHead('layers','Fields',small(data.groups.length+' groups')),
   data.groups.map(g=>{
    const n=all.filter(i=>i.topics.some(t=>data.byTopic.get(t)===g)).length;
-   return action(el('button','branch '+(active===g?'current':''),color(span('dot'),groupColor(g)),g,fill(),
-    small(n),icon('right',14)),()=>{state.tree=g;render()});
+   return keywordTarget(action(el('button','branch '+(active===g?'current':''),color(span('dot'),groupColor(g)),g,fill(),
+    small(n),icon('right',14)),()=>{state.tree=g;render()}),g);
   }));
  const right=div('panel',panelHead('tree',active,menuLink('Open feed',()=>navigate('feed',{group:active}))),
   div('leaves',data.catalog.filter(t=>t.group===active).map(t=>
-   div('leaf',action(el('button','leaf-key',span('',t.name),hint(small(t.keywords.slice(1).join(' · ')),t.keywords.join(', '))),
-     ()=>navigate('feed',{term:t.name})),span('num',count(t.name)),watchButton(t.name)))));
+   keywordTarget(div('leaf',action(el('button','leaf-key',span('',t.name),hint(small(t.keywords.slice(1).map((word,j)=>
+     [j?' · ':'',keywordTarget(span('',word),word)])),t.keywords.join(', '))),
+     ()=>navigate('feed',{term:t.name})),span('num',count(t.name)),watchButton(t.name)),t.name))));
  return stack(watchlist(),div('tree-layout',left,right));
 }
 function grid(head,rows,cls=''){
  return div('grid-wrap',el('table','data-grid '+cls,el('thead','',el('tr','',head.map(t=>el('th','',t)))),
-  el('tbody','',rows.map(r=>el('tr','',r.map(v=>el('td','',v)))))));
+  el('tbody','',rows.map(r=>rowContext(el('tr','',r.map(v=>el('td','',v))))))));
 }
-function termLink(t){return btn(t,null,()=>navigate('feed',{term:t,range:7}),'text-btn')}
+function termLink(t){return keywordTarget(btn(t,null,()=>navigate('feed',{term:t,range:7}),'text-btn'),t)}
 function trendsPage(){
  const trends=data.result.trends.filter(t=>state.trend==='all'||t.emerging);
  const rows=trends.slice(0,state.limit).map((t,j)=>[row(termLink(t.name),t.emerging?chip('Rising',colors[0]):null),
@@ -152,16 +154,18 @@ function seoPage(){
   head=['Public account','Network','Linked by','Top related topic','Stories'];
   const accounts=[...profiles.values()].sort((a,b)=>b.count-a.count).map(p=>({...p,
     pubs:[...p.pubs].join(', '),topic:[...p.topics].sort((a,b)=>b[1]-a[1])[0]?.[0]}));
-  rows=accounts.map(p=>[hint(btn(p.handle,'external',()=>send('open',{url:p.url}),'text-btn'),p.url),
+  rows=accounts.map(p=>[contextual(hint(btn(p.handle,'external',()=>send('open',{url:p.url}),'text-btn'),p.url),
+    ()=>[{heading:p.handle},choice('Open public profile…','external',()=>send('open',{url:p.url})),copyChoice('Copy profile link',p.url),
+     ...(p.topic?[null,...termActions(p.topic)]:[])]),
     p.platform,p.pubs,p.topic?termLink(p.topic):'—',p.count]);
   csv=[[...head,'URL'],...accounts.map(p=>[p.handle,p.platform,p.pubs,p.topic,p.count,p.url])];
  }else if(tab==='answers'){
   help='Questions found in headlines, followed by suggested research questions for the strongest topics. Open a headline or topic to review the reporting before writing an answer.';
   head=['Question','Origin','Publisher or topic','Evidence'];
   const suggestions=scoped.slice(0,20).map(t=>({q:'What changed this week in '+t.name+'?',t}));
-  rows=[...questions.map(i=>[btn(i.story.title,null,()=>showStory(i.story.url),'text-btn'),chip('Headline',colors[0]),
+  rows=[...questions.map(i=>[storyTarget(btn(i.story.title,null,()=>showStory(i.story.url),'text-btn'),i),chip('Headline',colors[0]),
    i.story.publisher,ago(i.story.published)]),...suggestions.map(({q,t})=>[
-   btn(q,null,()=>navigate('feed',{term:t.name,range:7}),'text-btn'),chip('Suggested',colors[2]),t.name,t.recent+' stories'])];
+   keywordTarget(btn(q,null,()=>navigate('feed',{term:t.name,range:7}),'text-btn'),t.name),chip('Suggested',colors[2]),t.name,t.recent+' stories'])];
   csv=[head,...questions.map(i=>[i.story.title,'Headline',i.story.publisher,i.story.url]),
    ...suggestions.map(({q,t})=>[q,'Suggested',t.name,t.recent+' stories'])];
  }else{
@@ -196,11 +200,12 @@ function alertsPage(){
  const cfg=data.config;
  return div('two-cols',stack(div('panel',panelHead('alerts','Alert history',small('Newest first')),
  data.notices.length?data.notices.map(n=>div('notice',score({urgent:true,score:n.score,reasons:[n.topic]}),
-  div('fill',btn(n.title,null,()=>showStory(n.url),'text-btn'),div('small',n.topic+' · '+stamp(n.time))),
+  contextual(div('fill',btn(n.title,null,()=>showStory(n.url),'text-btn'),div('small',n.topic+' · '+stamp(n.time))),
+   e=>data.byUrl.has(n.url)?storyActions(data.byUrl.get(n.url),e):termActions(n.topic)),
   tool('mute','Mute '+n.topic,()=>send('mute',{term:n.topic,add:true})))):blank('No alerts yet',
   'Only new urgent stories published in the last 24 hours can trigger a notification.',menuLink('Browse urgent news',()=>navigate('feed',{view:'urgent'})))),
  div('panel padded stack',row(title('Muted alerts'),fill(),btn('Mute term','mute',()=>askTerm('mute'))),
- cfg.muted.length?cfg.muted.map(t=>row(span('clip',t),fill(),btn('Unmute','alerts',()=>send('mute',{term:t,add:false}),'button slim'))):
+ cfg.muted.length?cfg.muted.map(t=>keywordTarget(row(span('clip',t),fill(),btn('Unmute','alerts',()=>send('mute',{term:t,add:false}),'button slim')),t)):
  muted('Mute a topic, publisher or phrase to silence related notifications.'))),
  div('panel padded stack',row(icon('settings'),title('Notification rules')),
  setting('notifications','Tray notifications','Applies to new urgent stories only.'),
@@ -220,7 +225,8 @@ function sourcesPage(){
  const remove=s=>modal(title('Remove '+s.name+'?'),muted('Previously collected stories will stay in the database.'),
   row(fill(),btn('Cancel',null,closeDialog),btn('Remove','trash',()=>{send('remove',{url:s.url});closeDialog()},'button bad')));
  const rows=list.map(s=>[toggle(s.enabled,()=>send('toggle',{url:s.url}),s.name),
-  div('source-name',hint(btn(s.name,'external',()=>send('open',{url:s.url}),'text-btn'),s.url),s.error&&div('error',s.error)),s.group,
+  contextual(div('source-name',hint(btn(s.name,'external',()=>send('open',{url:s.url}),'text-btn'),s.url),s.error&&div('error',s.error)),
+   ()=>sourceActions(s,remove)),s.group,
   !s.enabled?muted('Disabled'):s.error?chip('Unavailable','#ff8184'):s.checked?chip('Online',colors[0]):muted('Pending'),
   s.count,hint(span('time',ago(s.checked)),stamp(s.checked)),tool('trash','Remove source',()=>remove(s))]);
  return div('panel',div('controls',title(list.filter(s=>s.enabled).length+' active feeds'),fill(),btn('Restore defaults','refresh',()=>send('restoreFeeds')),
@@ -243,8 +249,8 @@ function settingsPage(){
    setting('updateChecks','Automatic update checks','Check GitHub for stable releases every 24 hours, independently of news scans.'),
    updatePanel()),
    div('panel padded stack',row(icon('database'),title('Local storage'),fill(),chip((data.bytes/1048576).toFixed(2)+' MB',colors[1])),
-   muted('SQLite stores feed history and preferences on this device. Summaries use Brotli compression. The dashboard includes the newest 5,000 stories plus all saved and rated stories.'),
-   div('path',data.dbPath),muted('Unmarked stories expire after 120 days. Backups include your preferences, watchlist and feedback. They are compressed and unencrypted.'),
+   muted('SQLite stores news and workspace data here. The dashboard includes the newest 5,000 stories plus favorites, rated stories and those you manually add to categories.'),
+   div('path',data.dbPath),muted('Unmarked stories expire after 120 days. Backups include favorites, categories, keywords and preferences. They are compressed and unencrypted.'),
    row(btn('Save compressed backup','download',()=>send('backup')))),
    div('panel padded stack',row(icon('shield'),title('Feed protection'),fill(),chip('Active',colors[0])),
     muted('SignalWatch renders publisher text only. The dashboard blocks remote scripts, frames, downloads and external network requests.'),

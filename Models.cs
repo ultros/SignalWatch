@@ -12,6 +12,8 @@ public record Ranked(Story Story, int Score, string[] Topics, string[] Terms, st
 public record Trend(string Name, int Recent, int Previous, int Publishers, int Score, bool Emerging);
 public record Report(IReadOnlyList<Ranked> Items, IReadOnlyList<Trend> Trends);
 public record Notice(string Url, string Title, string Topic, DateTimeOffset Time, int Score);
+public record UserCategory(int Id, string Name, int Color, string[] Keywords, string[] Included, string[] Excluded);
+public record WorkspaceData(UserCategory[] Categories, string[] StarredTerms);
 
 public record UpdateHistory(DateTimeOffset? Attempt = null, DateTimeOffset? Success = null,
     Version? Latest = null, string? Error = null, Version? Announced = null);

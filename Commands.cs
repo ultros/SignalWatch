@@ -19,6 +19,7 @@ internal sealed partial class Dashboard
                 if (_ready) return;
                 _ready = true;
                 if (Opacity == 0) Hide();
+                Send(new { type = "workspace", library = _store.Workspace() });
                 await RefreshAsync();
                 SendUpdateState();
                 _clock.Start();
@@ -28,6 +29,15 @@ internal sealed partial class Dashboard
 #endif
                 break;
             case "scan": await ScanAsync(); break;
+            case "library": ChangeWorkspace(data); break;
+            case "copyText":
+                var plain = data.GetProperty("text").GetString();
+                if (!string.IsNullOrEmpty(plain) && plain.Length <= 65536 && !plain.Contains('\0'))
+                {
+                    Clipboard.SetText(plain);
+                    Toast("Copied to the clipboard.");
+                }
+                break;
             case "checkUpdates": await CheckUpdatesAsync(manual: true); break;
             case "projectLink": OpenProjectLink(Read("page")); break;
             case "accessMenu": OpenMenu(Read("key", 1)); break;
@@ -76,7 +86,7 @@ internal sealed partial class Dashboard
                 if (op == "vote") _store.Feedback(url, vote: value);
                 if (op == "save") _store.Feedback(url, saved: value == 1);
                 if (op == "seen") _store.Feedback(url, seen: value == 1);
-                if (op != "seen") Toast(op == "save" ? (value == 1 ? "Story saved" : "Removed from saved") :
+                if (op != "seen") Toast(op == "save" ? (value == 1 ? "Added to favorites" : "Removed from favorites") :
                     value == 0 ? "Feedback cleared" : "Feedback saved. Updating related scores.");
                 await RefreshAsync();
                 break;
