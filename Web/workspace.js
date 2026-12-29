@@ -176,7 +176,7 @@ function workspaceRow(i,c){
   c?div('folder-line',g.included.has(s.url)?chip('Added manually',tint(c)):null,
    matches.map(t=>keywordTarget(btn(t,'tag',()=>navigate('feed',{query:t}),'matched-keyword'),t))):
   div('folder-line',storyCategories(s.url).map(folderChip));
- const headline=btn(s.title,null,()=>showStory(s.url),'library-headline');
+ const headline=btn((s.revision?'['+s.revision+'] ':'')+s.title,null,()=>showStory(s.url),'library-headline');
  const node=div('library-story'+(s.seen?' seen':''),score(i),div('library-body',
   row(keywordTarget(span('byline clip',s.publisher),s.publisher),small('·'),small(ago(s.published))),
   headline,reason),div('library-tools',saveButton(s),storyOptions(i)));

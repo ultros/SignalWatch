@@ -4,6 +4,7 @@ const projectLink=page=>send('projectLink',{page});
 const externalButton=(text,page)=>btn(text,'external',()=>projectLink(page),'button slim');
 
 function updatePanel(){
+ if(data?.storeEdition)return small('Updates are provided by Microsoft Store.');
  const u=releaseInfo,checking=u.checking;
  const status=checking?'Checking GitHub…':u.error?'Couldn’t check for updates':
   u.available?'SignalWatch '+u.latest+' is available':!u.latest?'No update check yet':
@@ -38,7 +39,7 @@ function showAbout(){
   row(icon('tree'),span('',data.catalog.length+' topics in '+data.groups.length+' fields')),
   row(icon('sources'),span('',data.sources.filter(s=>s.enabled).length+' active feeds')),
   el('hr'),title('Jesse Lee Shelley · @ultros',3),
-  muted('© 2026. Free to run unchanged, including at work. Modification, redistribution, resale and hosted services require paid written permission.'),
+  muted(data.storeEdition?'© 2026. Microsoft Store terms apply. See the installed Store license.':'© 2026. Free to run unchanged, including at work. Modification, redistribution, resale and hosted services require paid written permission.'),
   div('wrap',externalButton('GitHub','project'),externalButton('License','license'),externalButton('Credits','notices')),
   el('hr'),updatePanel());
 }
@@ -80,6 +81,7 @@ function editText(command,text){
  else toast('Click in a text field first.');
 }
 function handleMenu({command,text}){
+ if(sharing)return;
  switch(command){
   case 'find':closeDialog();$('#search').focus();$('#search').select();break;
   case 'about':showAbout();break;

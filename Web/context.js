@@ -123,7 +123,7 @@
  function invoke(event){
   event.preventDefault();
   event.stopPropagation();
-  if(!data||active?.menu.contains(event.target))return;
+  if(!data||sharing||active?.menu.contains(event.target))return;
   let items;
   if(!event.target.closest?.('input,textarea,[contenteditable]')){
    for(let n=event.target;n&&!items;n=n.parentElement)items=factories.get(n)?.(event);

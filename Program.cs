@@ -18,9 +18,13 @@ internal static class Program
 #if DEBUG
         verify = args.Contains("--verify");
 #endif
-        var folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            verify ? "SignalWatch.Verification" : "SignalWatch");
-        var key = @"Local\SignalWatch.Desktop" + (verify ? ".Verify" : "");
+        var soaking = verify && args.Contains("--soak");
+        var suffix = soaking ? ".Soak" : verify ? ".Verification" : "";
+#if STORE_EDITION
+        if (!verify) suffix = ".Plus";
+#endif
+        var folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "SignalWatch" + suffix);
+        var key = @"Local\SignalWatch.Desktop" + suffix;
         using var single = new Mutex(true, key, out bool first);
         using var activate = new EventWaitHandle(false, EventResetMode.AutoReset, key + ".Activate");
         if (!first) { activate.Set(); return; }

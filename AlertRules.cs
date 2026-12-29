@@ -23,6 +23,7 @@ public static class Monitoring
         IReadOnlyList<Notice> previous, Preferences config, DateTimeOffset now)
     {
         if (!config.Notifications) yield break;
+        var muted = config.Muted.Where(t => !config.MuteExpiry.TryGetValue(t, out var expiry) || expiry > now).ToArray();
         var cooldown = TimeSpan.FromHours(config.CooldownHours);
         var recent = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var headlines = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -49,7 +50,7 @@ public static class Monitoring
             var s = item.Story;
             if (!inserted.Contains(s.Url) || seen.Contains(s.Url) || !item.Urgent ||
                 item.Score < config.AlertThreshold || s.Vote < 0 || s.Seen ||
-                s.Published > now || now - s.Published > TimeSpan.FromDays(1) || IsMuted(item, config.Muted)) continue;
+                s.Published > now || now - s.Published > TimeSpan.FromDays(1) || IsMuted(item, muted)) continue;
             var primary = item.Topics.FirstOrDefault() ?? item.Terms.FirstOrDefault() ?? s.Publisher;
             // A previously discovered phrase may move behind a catalog topic on a later scan.
             if (recent.Contains(primary) || item.Topics.Any(recent.Contains) || item.Terms.Any(recent.Contains)) continue;

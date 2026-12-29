@@ -2,6 +2,9 @@
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net10.0-windows</TargetFramework>
+    <TargetFramework Condition="'$(StoreEdition)'=='true'">net10.0-windows10.0.19041.0</TargetFramework>
+    <DefineConstants Condition="'$(StoreEdition)'=='true'">$(DefineConstants);STORE_EDITION</DefineConstants>
+    <NuGetLockFilePath Condition="'$(StoreEdition)'=='true'">packages.store.lock.json</NuGetLockFilePath>
     <UseWindowsForms>true</UseWindowsForms>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
@@ -9,15 +12,16 @@
     <ApplicationIcon>SignalWatch.ico</ApplicationIcon>
     <AssemblyName>SignalWatch</AssemblyName>
     <RootNamespace>SignalWatch</RootNamespace>
-    <Version>1.4.0</Version>
+    <Version>1.5.0</Version>
     <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
     <Authors>Jesse Lee Shelley (ultros)</Authors>
     <Copyright>Copyright © 2026 Jesse Lee Shelley (ultros). All rights reserved.</Copyright>
-    <DefaultItemExcludes>$(DefaultItemExcludes);artifacts\**;verification\**</DefaultItemExcludes>
+    <DefaultItemExcludes>$(DefaultItemExcludes);artifacts\**;verification\**;registration-server\**</DefaultItemExcludes>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.15" />
+    <PackageReference Include="Microsoft.Data.Sqlite.Core" Version="10.0.15" />
+    <PackageReference Include="SQLite3MC.PCLRaw.bundle" Version="2.8.0" />
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4370.26" />
     <PackageReference Include="AngleSharp" Version="1.10.0" />
     <EmbeddedResource Include="Web\*" LogicalName="UI.%(Filename)%(Extension)" />

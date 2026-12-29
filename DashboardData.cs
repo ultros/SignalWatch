@@ -19,13 +19,15 @@ internal sealed partial class Dashboard
                 "alertThreshold" when v.GetInt32() is 50 or 60 or 70 or 80 or 90 or 100 => next with { AlertThreshold = v.GetInt32() },
                 "cooldownHours" when v.GetInt32() is 1 or 6 or 12 or 24 or 168 => next with { CooldownHours = v.GetInt32() },
                 "automatic" => next with { Automatic = v.GetBoolean() },
+                "scalePercent" when v.GetInt32() is 100 or 115 or 130 or 150 => next with { ScalePercent=v.GetInt32() },
+                "reduceMotion" => next with { ReduceMotion=v.GetBoolean() },
                 "updateChecks" => next with { UpdateChecks = v.GetBoolean() },
                 "notifications" => next with { Notifications = v.GetBoolean() },
                 "topmost" => next with { Topmost = v.GetBoolean() },
                 "closeToTray" => next with { CloseToTray = v.GetBoolean() },
                 "fullScreen" => next with { FullScreen = v.GetBoolean(), HasDisplayPreference = true },
                 "startMinimized" => next with { StartMinimized = v.GetBoolean() },
-                "autoStart" => next with { AutoStart = v.GetBoolean() },
+                "autoStart" when !StoreEdition => next with { AutoStart = v.GetBoolean() },
                 _ => throw new ArgumentException("Unsupported preference or value.")
             };
         }
@@ -46,22 +48,28 @@ internal sealed partial class Dashboard
         return rows;
     }
 
-    private async Task RestoreAsync()
+    private async Task RestoreAsync(bool local = false)
     {
         if (_restoring || _quitting) return;
         using var dialog = new OpenFileDialog
         {
             Title = "Restore your SignalWatch backup",
-            Filter = "Compressed SignalWatch backup|*.sqlite.gz;*.gz", CheckFileExists = true
+            Filter = "SignalWatch backups|*.swb;*.swr;*.gz|Password backup|*.swb|Windows recovery|*.swr|Legacy gzip|*.gz",
+            InitialDirectory = local ? _store.RecoveryFolder : "", CheckFileExists = true
         };
         if (dialog.ShowDialog(this) != DialogResult.OK) return;
+        var protectedBackup = Store.NeedsPassword(dialog.FileName);
+        var password = protectedBackup ? RequestPassword(confirm: false) : null;
+        if (protectedBackup && password == null) return;
         if (MessageBox.Show(this,
             "Restore only a backup you trust. It can change the feeds contacted by this app.\n\n" +
             "This replaces your stories, workspace, rules and preferences. Your current database will be backed up first. " +
-            "Your Windows startup setting will stay the same. SignalWatch will close after a successful restore.\n\nContinue?",
+            "Your Windows startup setting will stay the same. SignalWatch will close after a successful restore.\n\n" +
+            (_store.IsEncrypted ? "The local library will remain encrypted." : "The local library is unencrypted. Restored data will be stored on disk without encryption.") +
+            "\n\nContinue?",
             "Restore SignalWatch", MessageBoxButtons.YesNo, MessageBoxIcon.Warning,
             MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
-        if (_scanning || _checking || _refreshCount > 0 || _backingUp || _restoring || _quitting)
+        if (ProtectionBlocked)
         {
             Toast("A scan, backup or refresh is in progress. Restore after it finishes.");
             return;
@@ -70,7 +78,7 @@ internal sealed partial class Dashboard
         Enabled = false;
         UseWaitCursor = true;
         string safety;
-        try { safety = await Task.Run(() => _store.RestoreBackup(dialog.FileName)); }
+        try { safety = await Task.Run(() => _store.RestoreBackup(dialog.FileName, password)); }
         catch (Exception ex)
         {
             MessageBox.Show(this, ex.Message, "Restore failed", MessageBoxButtons.OK, MessageBoxIcon.Error);
@@ -78,6 +86,7 @@ internal sealed partial class Dashboard
         }
         finally
         {
+            password = null;
             UseWaitCursor = false;
             Enabled = true;
             _restoring = false;

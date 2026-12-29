@@ -7,12 +7,17 @@
     <BaseOutputPath>../../bin/verification/store/</BaseOutputPath>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../../NotebookModels.cs" />
     <Compile Include="../../Models.cs" />
+    <Compile Include="../../HistoryStore.cs" />
     <Compile Include="../../Store.cs" />
     <Compile Include="../../BackupRestore.cs" />
     <Compile Include="../../WorkspaceStore.cs" />
     <Compile Include="../../Feeds*.cs" Link="%(Filename)%(Extension)" />
     <PackageReference Include="AngleSharp" Version="1.10.0" />
-    <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.15" />
+    <Compile Include="../../StoreProtection*.cs" />
+    <FrameworkReference Include="Microsoft.WindowsDesktop.App.WindowsForms" />
+    <PackageReference Include="Microsoft.Data.Sqlite.Core" Version="10.0.15" />
+    <PackageReference Include="SQLite3MC.PCLRaw.bundle" Version="2.8.0" />
   </ItemGroup>
 </Project>

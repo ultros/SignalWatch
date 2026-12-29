@@ -1,0 +1,602 @@
+[
+  {
+    "name": "CyberScoop",
+    "url": "https://cyberscoop.com/feed/",
+    "group": "Cybersecurity",
+    "why": "Connects major incidents to government decisions and public spending."
+  },
+  {
+    "name": "CISA News",
+    "url": "https://www.cisa.gov/news.xml",
+    "group": "Cybersecurity",
+    "why": "Provides first-party US agency announcements on resilience and public safety."
+  },
+  {
+    "name": "The Register",
+    "url": "https://www.theregister.com/headlines.atom",
+    "group": "Emerging tech",
+    "why": "Tracks infrastructure failures and enterprise technology decisions across vendors."
+  },
+  {
+    "name": "404 Media",
+    "url": "https://www.404media.co/rss/",
+    "group": "Identity & privacy",
+    "why": "Investigates data brokers, platform abuse and overlooked privacy risks."
+  },
+  {
+    "name": "Ars Technica",
+    "url": "https://arstechnica.com/feed/",
+    "group": "Emerging tech",
+    "why": "Adds detailed reporting across software, hardware, science and regulation."
+  },
+  {
+    "name": "Semiconductor Engineering",
+    "url": "https://semiengineering.com/feed/",
+    "group": "Hardware",
+    "why": "Covers manufacturing bottlenecks, packaging and the economics of future chips."
+  },
+  {
+    "name": "Rest of World",
+    "url": "https://restofworld.org/feed/",
+    "group": "Emerging tech",
+    "why": "Shows how technology reaches markets outside major US and European hubs."
+  },
+  {
+    "name": "Cybersecurity Dive",
+    "url": "https://www.cybersecuritydive.com/feeds/news/",
+    "group": "Cybersecurity",
+    "why": "Follows security budgets, business disruptions and board-level responses."
+  },
+  {
+    "name": "Health Policy Watch",
+    "url": "https://healthpolicy-watch.news/feed/",
+    "group": "Biosecurity",
+    "why": "Connects public health preparedness with international agreements and funding."
+  },
+  {
+    "name": "Biometric Update",
+    "url": "https://www.biometricupdate.com/feed",
+    "group": "Identity & privacy",
+    "why": "Tracks identity systems, wearable sensors, biometric privacy and procurement."
+  },
+  {
+    "name": "FIDO Alliance",
+    "url": "https://fidoalliance.org/feed/",
+    "group": "Identity & privacy",
+    "why": "Provides primary announcements about passkeys and authentication standards."
+  },
+  {
+    "name": "Electronic Privacy Information Center",
+    "url": "https://epic.org/feed/",
+    "group": "Identity & privacy",
+    "why": "Flags privacy litigation and regulatory challenges to new data practices."
+  },
+  {
+    "name": "KFF Health News",
+    "url": "https://kffhealthnews.org/feed/",
+    "group": "Public health",
+    "why": "Investigates health systems, access and the impact of policy decisions."
+  },
+  {
+    "name": "WIRED Security",
+    "url": "https://www.wired.com/feed/category/security/latest/rss",
+    "group": "Cybersecurity",
+    "why": "Adds investigative context on trust, safety and the human impact of incidents."
+  },
+  {
+    "name": "The Robot Report",
+    "url": "https://www.therobotreport.com/feed/",
+    "group": "AI & autonomy",
+    "why": "Tracks commercial robots, automation deployments and company funding."
+  },
+  {
+    "name": "EE Times",
+    "url": "https://www.eetimes.com/feed/",
+    "group": "Hardware",
+    "why": "Connects chip design, equipment supply and industrial investment."
+  },
+  {
+    "name": "European Commission Press Corner",
+    "url": "https://ec.europa.eu/commission/presscorner/api/rss",
+    "group": "Policy & trust",
+    "why": "Surfaces official EU competition, technology and regulatory decisions."
+  },
+  {
+    "name": "RIPE Labs",
+    "url": "https://labs.ripe.net/rss/",
+    "group": "Critical infrastructure",
+    "why": "Adds evidence about network health from Internet measurement specialists."
+  },
+  {
+    "name": "MedTech Dive",
+    "url": "https://www.medtechdive.com/feeds/news/",
+    "group": "Hardware",
+    "why": "Links new medical devices with recalls, approvals and real-world adoption."
+  },
+  {
+    "name": "European Digital Rights",
+    "url": "https://edri.org/feed/",
+    "group": "Identity & privacy",
+    "why": "Adds civil society analysis of European surveillance and digital legislation."
+  },
+  {
+    "name": "GitHub Blog",
+    "url": "https://github.blog/feed/",
+    "group": "Software & cloud",
+    "why": "Tracks changes affecting developers, software supply chains and AI tools."
+  },
+  {
+    "name": "OpenAI News",
+    "url": "https://openai.com/news/rss.xml",
+    "group": "AI & autonomy",
+    "why": "Provides first-party model announcements, evaluations and policy updates."
+  },
+  {
+    "name": "US Securities and Exchange Commission",
+    "url": "https://www.sec.gov/news/pressreleases.rss",
+    "group": "Economic security",
+    "why": "Flags market oversight actions and changes to corporate disclosure policy."
+  },
+  {
+    "name": "Data Center Knowledge",
+    "url": "https://www.datacenterknowledge.com/rss.xml",
+    "group": "Critical infrastructure",
+    "why": "Connects AI capacity growth to cooling, power and data center investment."
+  },
+  {
+    "name": "Schneier on Security",
+    "url": "https://www.schneier.com/feed/atom/",
+    "group": "Cybersecurity",
+    "why": "Adds a long-term perspective on public policy, security and trust."
+  },
+  {
+    "name": "noyb",
+    "url": "https://noyb.eu/en/rss.xml",
+    "group": "Identity & privacy",
+    "why": "Tracks European privacy complaints and enforcement through a claimant’s perspective."
+  },
+  {
+    "name": "The HIPAA Journal",
+    "url": "https://www.hipaajournal.com/feed/",
+    "group": "Cybersecurity",
+    "why": "Connects healthcare data incidents with privacy obligations and operational impact."
+  },
+  {
+    "name": "Google DeepMind",
+    "url": "https://deepmind.google/blog/rss.xml",
+    "group": "AI & autonomy",
+    "why": "Adds direct announcements on AI research, model capabilities and evaluations."
+  },
+  {
+    "name": "APNIC Blog",
+    "url": "https://blog.apnic.net/feed/",
+    "group": "Critical infrastructure",
+    "why": "Provides an Asia-Pacific perspective on connectivity and Internet governance."
+  },
+  {
+    "name": "US FDA Press Announcements",
+    "url": "https://www.fda.gov/about-fda/contact-fda/stay-informed/rss-feeds/press-releases/rss.xml",
+    "group": "Biosecurity",
+    "why": "Flags regulatory decisions, product safety issues and public health actions."
+  },
+  {
+    "name": "Access Now",
+    "url": "https://www.accessnow.org/feed/",
+    "group": "Identity & privacy",
+    "why": "Tracks connectivity restrictions, digital rights and civil society concerns worldwide."
+  },
+  {
+    "name": "Manufacturing Dive",
+    "url": "https://www.manufacturingdive.com/feeds/news/",
+    "group": "Economic security",
+    "why": "Identifies factory investment, reshoring decisions and supply constraints."
+  },
+  {
+    "name": "ServeTheHome",
+    "url": "https://www.servethehome.com/feed/",
+    "group": "Hardware",
+    "why": "Provides equipment reviews that help test claims about servers and networking gear."
+  },
+  {
+    "name": "Search Engine Journal",
+    "url": "https://www.searchenginejournal.com/feed/",
+    "group": "Policy & trust",
+    "why": "Tracks search visibility, AI answers and changes to publisher discovery."
+  },
+  {
+    "name": "Internet Engineering Task Force Blog",
+    "url": "https://www.ietf.org/blog/feed/",
+    "group": "Software & cloud",
+    "why": "Explains decisions shaping the next generation of Internet standards."
+  },
+  {
+    "name": "Canary Media",
+    "url": "https://www.canarymedia.com/feed",
+    "group": "Critical infrastructure",
+    "why": "Shows which energy projects and storage technologies progress into deployment."
+  },
+  {
+    "name": "OpenID Foundation",
+    "url": "https://openid.net/feed/",
+    "group": "Identity & privacy",
+    "why": "Tracks interoperability and governance of digital identity systems."
+  },
+  {
+    "name": "SpaceNews",
+    "url": "https://spacenews.com/feed/",
+    "group": "Emerging tech",
+    "why": "Follows commercial space services, satellite policy and industry financing."
+  },
+  {
+    "name": "Pan American Health Organization",
+    "url": "https://www.paho.org/en/rss.xml",
+    "group": "Biosecurity",
+    "why": "Provides regional public health updates and preparedness priorities in the Americas."
+  },
+  {
+    "name": "Hugging Face Blog",
+    "url": "https://huggingface.co/blog/feed.xml",
+    "group": "AI & autonomy",
+    "why": "Tracks open models, evaluation practices and the AI developer ecosystem."
+  },
+  {
+    "name": "Infosecurity Magazine",
+    "url": "https://www.infosecurity-magazine.com/rss/news/",
+    "group": "Cybersecurity",
+    "why": "Provides frequent reporting on incidents, workforce trends and security governance."
+  },
+  {
+    "name": "UK Department for Science, Innovation and Technology",
+    "url": "https://www.gov.uk/government/organisations/department-for-science-innovation-and-technology.atom",
+    "group": "Policy & trust",
+    "why": "Tracks UK research investments, digital policy and public technology programs."
+  },
+  {
+    "name": "iFixit News",
+    "url": "https://www.ifixit.com/News/feed",
+    "group": "Hardware",
+    "why": "Adds repairability, parts availability and device longevity to product coverage."
+  },
+  {
+    "name": "Financial Times Technology",
+    "url": "https://www.ft.com/technology?format=rss",
+    "group": "Economic security",
+    "why": "Connects platform strategy, financing and geopolitical pressure on tech companies."
+  },
+  {
+    "name": "Cloud Native Computing Foundation",
+    "url": "https://www.cncf.io/feed/",
+    "group": "Software & cloud",
+    "why": "Surfaces infrastructure project milestones and cloud ecosystem adoption."
+  },
+  {
+    "name": "Privacy International",
+    "url": "https://www.privacyinternational.org/rss.xml",
+    "group": "Identity & privacy",
+    "why": "Examines the effects of data collection and surveillance across jurisdictions."
+  },
+  {
+    "name": "FreightWaves",
+    "url": "https://www.freightwaves.com/feed",
+    "group": "Economic security",
+    "why": "Flags logistics disruptions before they reach component buyers and manufacturers."
+  },
+  {
+    "name": "Interconnects",
+    "url": "https://www.interconnects.ai/feed",
+    "group": "AI & autonomy",
+    "why": "Adds independent commentary on AI development and model release strategies."
+  },
+  {
+    "name": "Science Magazine News",
+    "url": "https://www.science.org/rss/news_current.xml",
+    "group": "Emerging tech",
+    "why": "Brings research policy, institutional developments and scientific context together."
+  },
+  {
+    "name": "Google Search Central Blog",
+    "url": "https://developers.google.com/search/blog/feed.xml",
+    "group": "Policy & trust",
+    "why": "Provides first-party indexing and search changes to check against SEO commentary."
+  },
+  {
+    "name": "Africa CDC",
+    "url": "https://africacdc.org/feed/",
+    "group": "Biosecurity",
+    "why": "Brings regional preparedness, health system capacity and public safety announcements into view."
+  },
+  {
+    "name": "Quantum Computing Report",
+    "url": "https://quantumcomputingreport.com/feed/",
+    "group": "Emerging tech",
+    "why": "Tracks commercial quantum computing milestones, partnerships and investment."
+  },
+  {
+    "name": "TechCabal",
+    "url": "https://techcabal.com/feed/",
+    "group": "Economic security",
+    "why": "Covers African fintech, infrastructure and startup markets often missed elsewhere."
+  },
+  {
+    "name": "UN News Health",
+    "url": "https://news.un.org/feed/subscribe/en/news/topic/health/feed/rss.xml",
+    "group": "Public health",
+    "why": "Places regional health developments in the context of global response efforts."
+  },
+  {
+    "name": "Phoronix",
+    "url": "https://www.phoronix.com/rss.php",
+    "group": "Hardware",
+    "why": "Checks real hardware performance and open-source driver support against vendor claims."
+  },
+  {
+    "name": "Kubernetes Blog",
+    "url": "https://kubernetes.io/feed.xml",
+    "group": "Software & cloud",
+    "why": "Flags changes in the software used to operate containerized services."
+  },
+  {
+    "name": "Energy Storage News",
+    "url": "https://www.energy-storage.news/feed/",
+    "group": "Critical infrastructure",
+    "why": "Tracks battery deployments, power reserves and electricity storage policy."
+  },
+  {
+    "name": "Simon Willison’s Weblog",
+    "url": "https://simonwillison.net/atom/everything/",
+    "group": "AI & autonomy",
+    "why": "Offers practical observations about AI tools, model limitations and developer adoption."
+  },
+  {
+    "name": "W3C Blog",
+    "url": "https://www.w3.org/blog/feed/",
+    "group": "Software & cloud",
+    "why": "Tracks open web standards and accessibility developments affecting digital services."
+  },
+  {
+    "name": "ProPublica",
+    "url": "https://www.propublica.org/feeds/propublica/main",
+    "group": "Policy & trust",
+    "why": "Adds investigative reporting on institutions, public spending and accountability."
+  },
+  {
+    "name": "CNX Software",
+    "url": "https://www.cnx-software.com/feed/",
+    "group": "Hardware",
+    "why": "Surfaces embedded processors, connected devices and emerging low-power hardware."
+  },
+  {
+    "name": "Federal Reserve Press Releases",
+    "url": "https://www.federalreserve.gov/feeds/press_all.xml",
+    "group": "Economic security",
+    "why": "Provides first-party financial policy decisions and banking oversight announcements."
+  },
+  {
+    "name": "Carbon Brief",
+    "url": "https://www.carbonbrief.org/feed/",
+    "group": "Critical infrastructure",
+    "why": "Adds evidence and policy context for climate risks to essential systems."
+  },
+  {
+    "name": "Internet Society",
+    "url": "https://www.internetsociety.org/feed/",
+    "group": "Policy & trust",
+    "why": "Tracks Internet access, resilience and governance across national boundaries."
+  },
+  {
+    "name": "Our World in Data",
+    "url": "https://ourworldindata.org/atom.xml",
+    "group": "Public health",
+    "why": "Offers longer-term context for claims about health outcomes and societal change."
+  },
+  {
+    "name": "NVIDIA Blog",
+    "url": "https://blogs.nvidia.com/feed/",
+    "group": "Hardware",
+    "why": "Shows announced accelerator platforms, industry partnerships and compute roadmaps."
+  },
+  {
+    "name": "AWS News Blog",
+    "url": "https://aws.amazon.com/blogs/aws/feed/",
+    "group": "Software & cloud",
+    "why": "Flags new cloud services and infrastructure availability from the provider."
+  },
+  {
+    "name": "Internet Policy Review",
+    "url": "https://policyreview.info/feed",
+    "group": "Policy & trust",
+    "why": "Adds academic perspectives on platform governance, digital rights and trust."
+  },
+  {
+    "name": "The New Stack",
+    "url": "https://thenewstack.io/feed/",
+    "group": "Software & cloud",
+    "why": "Tracks how engineering teams adopt cloud platforms, observability and developer tooling."
+  },
+  {
+    "name": "Quanta Magazine",
+    "url": "https://www.quantamagazine.org/feed/",
+    "group": "Emerging tech",
+    "why": "Provides accessible background on foundational advances in computing and physics."
+  },
+  {
+    "name": "Smart Cities Dive",
+    "url": "https://www.smartcitiesdive.com/feeds/news/",
+    "group": "Critical infrastructure",
+    "why": "Shows where cities are investing in digital services and resilient infrastructure."
+  },
+  {
+    "name": "Social Media Today",
+    "url": "https://www.socialmediatoday.com/feeds/news/",
+    "group": "Policy & trust",
+    "why": "Flags platform policy and distribution changes affecting public account visibility."
+  },
+  {
+    "name": "Electronics Weekly",
+    "url": "https://www.electronicsweekly.com/feed/",
+    "group": "Hardware",
+    "why": "Adds component market reporting and European electronics industry news."
+  },
+  {
+    "name": "The Conversation US Health",
+    "url": "https://theconversation.com/us/health/articles.atom",
+    "group": "Public health",
+    "why": "Offers academic explanations of emerging health issues and policy trade-offs."
+  },
+  {
+    "name": "Troy Hunt",
+    "url": "https://www.troyhunt.com/rss/",
+    "group": "Cybersecurity",
+    "why": "Provides firsthand perspectives on breach disclosure and consumer account safety."
+  },
+  {
+    "name": "Light Reading",
+    "url": "https://www.lightreading.com/rss.xml",
+    "group": "Critical infrastructure",
+    "why": "Connects carrier investment, network upgrades and telecom supply chains."
+  },
+  {
+    "name": "Payments Dive",
+    "url": "https://www.paymentsdive.com/feeds/news/",
+    "group": "Economic security",
+    "why": "Covers payment infrastructure, fraud prevention and transaction policy."
+  },
+  {
+    "name": "Freedom House",
+    "url": "https://freedomhouse.org/rss.xml",
+    "group": "Policy & trust",
+    "why": "Adds reporting on Internet freedom, censorship and civil liberties."
+  },
+  {
+    "name": "Malwarebytes Labs",
+    "url": "https://www.malwarebytes.com/blog/feed",
+    "group": "Cybersecurity",
+    "why": "Highlights consumer scams, fraud patterns and protective practices."
+  },
+  {
+    "name": "InfoQ",
+    "url": "https://www.infoq.com/feed/",
+    "group": "Software & cloud",
+    "why": "Tracks software architecture changes and lessons from production engineering teams."
+  },
+  {
+    "name": "Road to VR",
+    "url": "https://www.roadtovr.com/feed/",
+    "group": "Hardware",
+    "why": "Adds hands-on reporting on headsets, spatial computing and input devices."
+  },
+  {
+    "name": "One Useful Thing",
+    "url": "https://www.oneusefulthing.org/feed",
+    "group": "AI & autonomy",
+    "why": "Examines how workplaces and educational institutions adopt AI."
+  },
+  {
+    "name": "Healthcare Dive",
+    "url": "https://www.healthcaredive.com/feeds/news/",
+    "group": "Public health",
+    "why": "Tracks service disruptions, provider consolidation and operational pressures."
+  },
+  {
+    "name": "Techdirt",
+    "url": "https://www.techdirt.com/feed/",
+    "group": "Policy & trust",
+    "why": "Adds a civil liberties perspective on platform rules, copyright and speech."
+  },
+  {
+    "name": "Microsoft Azure Blog",
+    "url": "https://azure.microsoft.com/en-us/blog/feed/",
+    "group": "Software & cloud",
+    "why": "Adds first-party cloud infrastructure announcements from a second major provider."
+  },
+  {
+    "name": "Transportation Today",
+    "url": "https://transportationtodaynews.com/feed/",
+    "group": "Critical infrastructure",
+    "why": "Flags public investment and policy changes in US transportation networks."
+  },
+  {
+    "name": "The Verge",
+    "url": "https://www.theverge.com/rss/index.xml",
+    "group": "Emerging tech",
+    "why": "Connects consumer device launches with platform decisions and public reaction."
+  },
+  {
+    "name": "Information Technology and Innovation Foundation",
+    "url": "https://itif.org/feed/",
+    "group": "Economic security",
+    "why": "Adds an industry policy viewpoint on innovation, competitiveness and trade."
+  },
+  {
+    "name": "Full Fact",
+    "url": "https://fullfact.org/feed/",
+    "group": "Policy & trust",
+    "why": "Highlights contested claims and methods for checking public information."
+  },
+  {
+    "name": "LWN.net",
+    "url": "https://lwn.net/headlines/rss",
+    "group": "Software & cloud",
+    "why": "Follows Linux development and the governance of critical open-source software."
+  },
+  {
+    "name": "Proton Blog",
+    "url": "https://proton.me/blog/feed",
+    "group": "Identity & privacy",
+    "why": "Tracks consumer privacy products and a provider’s view of data protection policy."
+  },
+  {
+    "name": "POWER Magazine",
+    "url": "https://www.powermag.com/feed/",
+    "group": "Critical infrastructure",
+    "why": "Adds generation equipment, grid capacity and electricity reliability reporting."
+  },
+  {
+    "name": "BBC News Technology",
+    "url": "https://feeds.bbci.co.uk/news/technology/rss.xml",
+    "group": "Emerging tech",
+    "why": "Provides mainstream reporting to compare with specialist coverage of digital change."
+  },
+  {
+    "name": "FedScoop",
+    "url": "https://fedscoop.com/feed/",
+    "group": "Policy & trust",
+    "why": "Tracks federal IT acquisition, digital services and agency modernization."
+  },
+  {
+    "name": "Nieman Journalism Lab",
+    "url": "https://www.niemanlab.org/feed/",
+    "group": "Policy & trust",
+    "why": "Covers changes to news distribution, search referrals and audience trust."
+  },
+  {
+    "name": "Raspberry Pi News",
+    "url": "https://www.raspberrypi.com/news/feed/",
+    "group": "Hardware",
+    "why": "Flags affordable computing platforms and hardware availability for prototyping."
+  },
+  {
+    "name": "StateScoop",
+    "url": "https://statescoop.com/feed/",
+    "group": "Policy & trust",
+    "why": "Adds state and local government technology contracts and public service changes."
+  },
+  {
+    "name": "Engadget",
+    "url": "https://www.engadget.com/rss.xml",
+    "group": "Emerging tech",
+    "why": "Provides hands-on consumer electronics coverage and launch availability."
+  },
+  {
+    "name": "Mobile World Live",
+    "url": "https://www.mobileworldlive.com/feed/",
+    "group": "Critical infrastructure",
+    "why": "Follows mobile networks, spectrum policy and operator partnerships."
+  },
+  {
+    "name": "Fairphone Blog",
+    "url": "https://www.fairphone.com/en/feed/",
+    "group": "Hardware",
+    "why": "Adds a manufacturer’s perspective on modular hardware, repair and support lifetimes."
+  }
+]

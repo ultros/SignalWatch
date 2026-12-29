@@ -105,7 +105,7 @@ function startReportDraft(heading,subject,rows){
   reportDraft.name=heading;reportDraft.subject=subject;
   reportDraft.rows=rows.slice(0,5).map(r=>({
    name:r.name,detail:r.detail,metric:r.metric==='—'?'':r.metric,unit:r.metric==='—'?'':r.unit,
-   label:r.label,source:r.item?.story.url,term:r.item?null:r.name,reviewed:false
+   label:r.label,source:r.item?.story.url,term:r.item?null:r.name,reviewed:false,asOf:r.item?.story.changedAt
   }));
   reportOptions.kind='custom';
   closeDialog();render();
@@ -135,6 +135,7 @@ function editReportRow(index){
    edited[key]=value;
   }
   edited.label=[...edited.name.toUpperCase()].slice(0,2).join('');
+  if(edited.source)edited.asOf=data.byUrl.get(edited.source)?.story.changedAt;
   rows[index]=edited;closeDialog();render();
  }
  modal(title((rows[index]?'Review':'Add')+' row #'+(index+1)),
@@ -171,6 +172,10 @@ function reportPage(){
  const save=btn('Export PNG','download',()=>send('png',{base64:img.toDataURL('image/png').split(',')[1]}),'primary');
  let subject='',rows=[];
  const customize=btn('Edit as custom ranking','reports',()=>startReportDraft(heading.value.trim(),subject,rows));
+ for(const r of reportDraft.rows){
+  const changed=r.source&&data.byUrl.get(r.source)?.story.changedAt;
+  if(changed&&changed!==r.asOf){r.reviewed=false;r.asOf=changed;r.revised=true}
+ }
  const pending=reportDraft.rows.filter(r=>!r.reviewed).length;
  const controls=div('panel padded stack',row(icon('reports'),title('Report builder')),label('Report type'),
   select(kinds,o.kind,v=>{o.kind=v;o.name=o.query=o.currency='';o.range=['awards','saved','category'].includes(v)?'0':'7';render()}),
@@ -192,7 +197,8 @@ function reportPage(){
   save.disabled=!rows.length||custom&&pending>0;
   customize.disabled=!rows.length;
   links.replaceChildren(...rows.map(custom?reportRowTools:(r,i)=>{
-   const b=btn((i+1)+'.  '+r.name,null,r.open,'text-btn');
+   const flag=r.item?.story?.revision;
+   const b=btn((i+1)+'.  '+(flag?'['+flag+'] ':'')+r.name,null,r.open,'text-btn');
    return r.item?storyTarget(b,r.item):keywordTarget(b,r.name);
   }));
   contextual(img,e=>{

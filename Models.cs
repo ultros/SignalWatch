@@ -2,10 +2,12 @@ namespace SignalWatch;
 
 public record Source(string Name, string Url, string Group, bool Enabled = true,
     string? ETag = null, DateTimeOffset? Modified = null, DateTimeOffset? Checked = null,
-    string? Error = null, int Count = 0);
+    string? Error = null, int Count = 0, DateTimeOffset? LatestStory = null,
+    DateTimeOffset? LastArrival = null, int QuietDays = 7);
 public record Story(string Url, string Title, string Summary, string Publisher, string SourceUrl,
     DateTimeOffset Published, DateTimeOffset Collected, string[] Profiles,
-    int Vote = 0, bool Saved = false, bool Seen = false);
+    int Vote = 0, bool Saved = false, bool Seen = false,
+    DateTimeOffset? RatedAt = null, string? Revision = null, DateTimeOffset? ChangedAt = null);
 public record FetchResult(Source Source, IReadOnlyList<Story> Stories);
 public record Topic(string Name, string Group, string[] Keywords);
 public record Ranked(Story Story, int Score, string[] Topics, string[] Terms, string[] Reasons, bool Urgent);
@@ -35,6 +37,10 @@ public record Preferences
     public bool HasDisplayPreference { get; init; }
     public bool AutoStart { get; init; }
     public string[] Muted { get; init; } = [];
+    public Dictionary<string, DateTimeOffset> MuteExpiry { get; init; } = new();
+    public NotebookEntry[] Notebook { get; init; } = [];
+    public bool ReduceMotion { get; init; }
+    public int ScalePercent { get; init; } = 100;
     public string[] WatchTerms { get; init; } = [];
     public DateTimeOffset? LastRun { get; init; }
     public DateTimeOffset? AlertsRead { get; init; }

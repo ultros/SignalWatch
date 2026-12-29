@@ -15,7 +15,8 @@ function spark(values,c,compact=false){
  }
  const grad=svg('linearGradient',{id,x1:0,y1:0,x2:0,y2:1},
  svg('stop',{offset:0,'stop-color':c,'stop-opacity':.32}),svg('stop',{offset:1,'stop-color':c,'stop-opacity':.01}));
- return svg('svg',{class:compact?'spark mini':'spark',viewBox:'0 0 150 45',preserveAspectRatio:'none'},
+ return svg('svg',{class:compact?'spark mini':'spark',viewBox:'0 0 150 45',preserveAspectRatio:'none',
+ 'data-description':'Coverage, oldest to newest · '+values.join(', ')},
  svg('defs',{},grad),svg('path',{d:d+'L146 45H2Z',fill:'url(#'+id+')'}),
  svg('path',{d,stroke:c,'stroke-width':compact?1.6:1.9,'vector-effect':'non-scaling-stroke',fill:'none'}),
  svg('circle',{cx:146,cy:p.at(-1)[1],r:3,fill:c}));

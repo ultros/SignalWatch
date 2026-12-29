@@ -12,6 +12,8 @@ internal sealed partial class Dashboard
         File.WriteAllText(log, "Starting dashboard verification\n");
         void Log(string value) => File.AppendAllText(log, value + "\n");
         VerifyInputBoundaries(Log);
+        await CheckRegistrationContractAsync();
+        Log("PASS registration endpoint, minimal payload and deletion");
         async Task<string> Js(string script) => await browser.ExecuteScriptAsync(script);
         async Task Check(string description, string assertion)
         {
@@ -141,7 +143,7 @@ internal sealed partial class Dashboard
         await Js("window.wasMoving=playMap;document.querySelector('.playback').click()");
         await Check("map motion toggled","playMap!==window.wasMoving");
         await Js("document.querySelector('.playback').click();window.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}))");
-        await Check("Esc exits map only","!state.mapOnly && mode===2 && document.querySelectorAll('.launch').length===10");
+        await Check("Esc exits map only","!state.mapOnly && mode===2 && document.querySelectorAll('.launch').length===13");
         await Js("document.querySelector('.map .tabs button').click()");
         await Check("coverage period","state.mapRange===1 && document.querySelector('.map .selected').textContent==='24H'");
         await Js("document.querySelectorAll('.map .tabs button')[1].click();document.querySelector('.places').click()");
@@ -225,12 +227,49 @@ internal sealed partial class Dashboard
                 _store.SaveSettings(_config);
             }
         }
-        foreach (var id in new[]{"feed","trend","tree","hardware","seo","reports","saved","alerts","sources","settings"})
+        foreach (var id in new[]{"feed","trend","tree","hardware","seo","reports","saved","alerts","sources","settings","review","notebook","discovery"})
         {
             Log(await Js($"(()=>{{try{{navigate('{id}');return true}}catch(e){{issues.push(e.stack);return false}}}})()"));
             await Shot(id);
         }
-        await Js("state.seo='social';navigate('seo')");
+        await Js("openDiscovery('bridges')");
+        await Shot("bridges");
+        await Js("openDiscovery('events')");
+        await Shot("events");
+        await Js("openDiscovery('questions')");
+        await Check("answer gap page", "!!$('.discovery-page')");
+        await Js("openDiscovery('replay')");
+        await Check("native historical ranking", "!!$('.disc-preview[data-done] .disc-stats')");
+        await Shot("replay");
+        await Js("openDiscovery('exclude')");
+        await Check("native publisher impact", "!!$('.disc-preview[data-done] .disc-stats')");
+        await Shot("impact");
+        await Js("data.plus=false;render()");
+        await Check("free edition explains Plus", "main.innerText.includes('SignalWatch Plus') && !$('.disc-preview')");
+        await Js("data.plus=true;openNotebook('predictions');$('.nb-add').click()");
+        await Check("prediction editor", "!!$('#nb-probability')");
+        await Js("closeDialog();navigate('settings')");
+        await Check("protection and registration controls", "!!$('.recovery-panel') && !!$('.registration-panel')");
+        await Js("settings({reduceMotion:true});navigate('overview')");
+        await Check("motion control","document.body.classList.contains('still') && $('.playback').disabled");
+        await Js("window.dispatchEvent(new KeyboardEvent('keydown',{key:'F6'}))");
+        await Check("keyboard jump to main", "document.activeElement===main");
+        var accessible = await browser.CallDevToolsProtocolMethodAsync("Accessibility.getFullAXTree", "{}");
+        if(!accessible.Contains("List locations and story counts") || !accessible.Contains("News feed"))
+            throw new InvalidOperationException("Missing accessible control names.");
+        Log("PASS map and news controls in browser accessibility tree");
+        await Js("settings({reduceMotion:false});navigate('settings')");
+        await Check("motion restored","!document.body.classList.contains('still')");
+        await Js("send('share')");
+        await Check("screen sharing hides personal data", "sharing && !$('.path') && !!$('.rev-curtain') && !document.body.innerText.includes(data.dbPath)");
+        await Js("send('share')");
+        await Check("workspace revealed", "!sharing && !!$('.path')");
+        await Js("navigate('sources');feedDirectory()");
+        await Check("all 100 opt-in recommendations", "popup.open && popup.querySelectorAll('.directory-line').length===100");
+        await Shot("directory");
+        await Js("closeDialog();navigate('alerts');changeMute('data',false)");
+        await Check("mute preview", "popup.innerText.includes('matching past alerts')");
+        await Js("closeDialog();state.seo='social';navigate('seo')");
         await Shot("social");
         await Js("state.seo='answers';navigate('seo')");
         await Shot("answers");
@@ -325,6 +364,9 @@ internal sealed partial class Dashboard
             await Check("unread filter excludes read story", "![...document.querySelectorAll('.story')].some(n=>n.storyUrl===testUrl)");
             await Js("send('vote',{url:testUrl,value:1})");
             await Check("vote", "data.byUrl.get(testUrl).story.vote===1");
+            await Js("reviewTab='ratings';navigate('review')");
+            await Check("learning audit and undo","main.innerText.includes('Clear matching') && main.innerText.includes('Undo')");
+            await Js("navigate('feed')");
             await Js("send('save',{url:testUrl,value:0});send('vote',{url:testUrl,value:0})");
             await Check("feedback restored", "!data.byUrl.get(testUrl).story.saved && data.byUrl.get(testUrl).story.vote===0");
         }

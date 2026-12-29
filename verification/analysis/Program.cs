@@ -150,6 +150,8 @@ Notice[] Notices(Preferences p, params Notice[] old) =>
 var first = Notices(defaults).Single();
 Check(Notices(defaults with { Notifications = false }).Length == 0, "mute all");
 Check(Notices(defaults with { Muted = ["National rail"] }).Length == 0, "phrase mute");
+Check(Notices(defaults with { Muted = ["National rail"], MuteExpiry=new(){["National rail"]=now.AddMinutes(1)} }).Length == 0, "timed mute active");
+Check(Notices(defaults with { Muted = ["National rail"], MuteExpiry=new(){["National rail"]=now} }).Length == 1, "timed mute expires");
 Check(Notices(defaults with { Muted = [first.Topic] }).Length == 0, "topic mute");
 Check(Notices(defaults with { Muted = ["newsdesk"] }).Length == 0, "publisher mute");
 Check(Notices(defaults with { Muted = ["AI"] }).Length == 1, "short term inside rail");

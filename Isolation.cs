@@ -23,7 +23,11 @@ internal sealed partial class Dashboard
             ["actions.js"] = "text/javascript", ["category-match.js"] = "text/javascript",
             ["workspace.js"] = "text/javascript", ["workspace.css"] = "text/css",
             ["context.js"] = "text/javascript", ["context.css"] = "text/css",
-            ["reports.js"] = "text/javascript", ["menu.js"] = "text/javascript"
+            ["reports.js"] = "text/javascript", ["menu.js"] = "text/javascript",
+            ["discovery.js"] = "text/javascript", ["discovery.css"] = "text/css",
+            ["notebook.js"] = "text/javascript", ["notebook.css"] = "text/css",
+            ["protection.js"] = "text/javascript", ["review.js"] = "text/javascript",
+            ["review.css"] = "text/css", ["feed-directory.json"] = "application/json"
         };
         web.Settings.AreDefaultScriptDialogsEnabled = false;
         web.Settings.IsPasswordAutosaveEnabled = false;

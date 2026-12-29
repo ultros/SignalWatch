@@ -16,7 +16,12 @@ internal sealed partial class Dashboard : Form
     private readonly EventWaitHandle _activate;
     private readonly bool _verify;
     private readonly ToolStripMenuItem _pause;
-    private bool _ready, _quitting;
+    private bool _ready, _quitting, _sharing;
+    private void SetSharing(bool value)
+    {
+        _sharing=value;
+        Send(new {type="sharing",value});
+    }
     private int _mode = 1;
     private bool _refitPending;
     private Rectangle _normal;
@@ -27,8 +32,9 @@ internal sealed partial class Dashboard : Form
         _activate = activate;
         _verify = verify;
         _folder = folder;
+        LoadRegistration();
         _database = Path.Combine(folder, "signals.sqlite");
-        _store = new Store(_database, Feeds.Defaults);
+        _store = new Store(_database, Feeds.Defaults, encryptNew:!verify);
         _config = _store.Settings();
         // 1.0 and 1.1 always saved FullScreen=false for the old default.
         // Apply the new launch default once and preserve subsequent user choices.
@@ -74,6 +80,7 @@ internal sealed partial class Dashboard : Form
             catch (Exception e) { Toast(e.Message); }
         };
         menu.Items.Add(_pause);
+        menu.Items.Add("Toggle screen-sharing privacy",null,(_,_)=>{if(_ready)SetSharing(!_sharing);});
         var snooze = new ToolStripMenuItem();
         menu.Items.Add(snooze);
         menu.Opening += (_, e) =>
@@ -278,6 +285,7 @@ internal sealed partial class Dashboard : Form
 
     private void Balloon(string title, string body)
     {
+        if (_sharing) return;
         _updateBalloon = false;
         _tray.ShowBalloonTip(9000, "SignalWatch · " + title, body, ToolTipIcon.Warning);
     }
@@ -322,13 +330,14 @@ internal sealed partial class Dashboard : Form
     private void Persist(Preferences settings)
     {
         if (_restoring || _quitting) return;
-        if (settings.AutoStart != _config.AutoStart && !_verify) Program.SetStartup(settings.AutoStart);
+        if (settings.AutoStart != _config.AutoStart && !_verify && !StoreEdition) Program.SetStartup(settings.AutoStart);
         try { _store.SaveSettings(settings); }
         catch
         {
-            if (settings.AutoStart != _config.AutoStart && !_verify) Program.SetStartup(_config.AutoStart);
+            if (settings.AutoStart != _config.AutoStart && !_verify && !StoreEdition) Program.SetStartup(_config.AutoStart);
             throw;
         }
+        if (_ready && _config.ScalePercent!=settings.ScalePercent) _view.ZoomFactor=settings.ScalePercent/100d;
         _config = settings;
         TopMost = settings.Topmost && !_verify;
         _pause.Checked = !settings.Automatic;

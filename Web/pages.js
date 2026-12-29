@@ -16,7 +16,7 @@ function storyTable(items,limit){
   div('story-columns table-head',['Score','Headline','Field','Publisher','Published',''].map(t=>span('',t))),
   items.slice(0,limit).map(i=>{
     const s=i.story,g=groupOf(i);
-    const open=action(el('button','headline',i.urgent?span('urgent','Urgent'):null,s.title),()=>showStory(s.url));
+    const open=action(el('button','headline',s.revision?span('urgent',s.revision):i.urgent?span('urgent','Urgent'):null,s.title),()=>showStory(s.url));
     const line=div('story-columns story'+(s.seen?' seen':''),score(i),hint(open,s.title),
      contextual(chip(g,groupColor(g)),()=>storyAndKeyword(i,termActions(g))),
      contextual(hint(span('publisher clip',s.publisher),s.publisher),()=>storyAndKeyword(i,publisherActions(s.publisher))),
@@ -158,12 +158,12 @@ function alertsPage(){
  const cfg=data.config;
  return div('two-cols',stack(div('panel',panelHead('alerts','Alert history',small('Newest first')),
  data.notices.length?data.notices.map(n=>div('notice',score({urgent:true,score:n.score,reasons:[n.topic]}),
-  contextual(div('fill',btn(n.title,null,()=>showStory(n.url),'text-btn'),div('small',n.topic+' · '+stamp(n.time))),
+  contextual(div('fill',btn(n.title,null,()=>showStory(n.url),'text-btn'),div('small',n.topic+' · '+stamp(n.time)),data.byUrl.get(n.url)?.story.revision?revisionButton(data.byUrl.get(n.url).story):null),
    e=>data.byUrl.has(n.url)?storyActions(data.byUrl.get(n.url),e):termActions(n.topic)),
-  tool('mute','Mute '+n.topic,()=>send('mute',{term:n.topic,add:true})))):blank('No alerts yet',
+  tool('mute','Mute '+n.topic,()=>changeMute(n.topic,has(cfg.muted,n.topic))))):blank('No alerts yet',
   'Only new urgent stories published in the last 24 hours can trigger a notification.',menuLink('Browse urgent news',()=>navigate('feed',{view:'urgent'})))),
  div('panel padded stack',row(title('Muted alerts'),fill(),btn('Mute term','mute',()=>askTerm('mute'))),
- cfg.muted.length?cfg.muted.map(t=>keywordTarget(row(span('clip',t),fill(),btn('Unmute','alerts',()=>send('mute',{term:t,add:false}),'button slim')),t)):
+ cfg.muted.length?cfg.muted.map(t=>keywordTarget(row(span('clip',t),fill(),small(Object.hasOwn(cfg.muteExpiry,t)?stamp(cfg.muteExpiry[t]):'Always'),btn('Unmute','alerts',()=>send('mute',{term:t,add:false}),'button slim')),t)):
  muted('Mute a topic, publisher or phrase to silence related notifications.'))),
  div('panel padded stack',row(icon('settings'),title('Notification rules')),
  setting('notifications','Tray notifications','Applies to new urgent stories only.'),
@@ -186,11 +186,11 @@ function sourcesPage(){
  const rows=list.map(s=>[toggle(s.enabled,()=>send('toggle',{url:s.url}),s.name),
   contextual(div('source-name',hint(btn(s.name,'external',()=>send('open',{url:s.url}),'text-btn'),s.url),s.error&&div('error',s.error)),
    ()=>sourceActions(s,remove)),s.group,
-  !s.enabled?muted('Disabled'):s.error?chip('Unavailable','#ff8184'):s.checked?chip('Online',colors[0]):muted('Pending'),
+  !s.enabled?muted('Disabled'):s.error?chip('Unavailable','#ff8184'):stale(s)?hint(chip('Quiet',colors[3]),'Last story · '+stamp(s.latestStory)):s.checked?chip('Online',colors[0]):muted('Pending'),
   s.count,hint(span('time',ago(s.checked)),stamp(s.checked)),row(
    s.enabled?tool('refresh','Check this feed now',()=>send('scanOne',{url:s.url})):null,
    tool('trash','Remove source',()=>remove(s)))]);
- return div('panel',div('controls',title(list.filter(s=>s.enabled).length+' active feeds'),fill(),btn('Restore defaults','refresh',()=>send('restoreFeeds')),
+ return div('panel',div('controls',title(list.filter(s=>s.enabled).length+' active feeds'),fill(),btn('Feed directory','layers',feedDirectory),btn('Restore defaults','refresh',()=>send('restoreFeeds')),
  btn('Add source','plus',addSource,'primary')),grid(['Enabled','Source','Field','Status','Entries','Last checked',''],rows));
 }
 function settingsPage(){
@@ -204,19 +204,19 @@ function settingsPage(){
   setting('closeToTray','Close to tray','Keep monitoring when the window is closed.'),
   setting('fullScreen','Full screen at launch','Turn off to start maximized. Press F11 to switch views at any time.'),
   setting('startMinimized','Start minimized','Open in the notification area.'),
-  setting('autoStart','Start with Windows','Launch in the tray when you sign in.'),
-  row(muted('Minimize always sends SignalWatch to the tray.'),fill(),btn('Exit app','exit',()=>send('quit'))))),
+  data.storeEdition?btn(cfg.autoStart?'Disable Windows startup':'Start with Windows','settings',()=>send('storeStartup')):setting('autoStart','Start with Windows','Launch in the tray when you sign in.'),
+  row(muted('Minimize always sends SignalWatch to the tray.'),fill(),btn('Exit app','exit',()=>send('quit')))),accessPanel(),registrationPanel()),
   stack(div('panel padded stack',row(icon('refresh'),title('App updates')),
-   setting('updateChecks','Automatic update checks','Check GitHub for stable releases every 24 hours, independently of news scans.'),
-   updatePanel()),
+   data.storeEdition?null:setting('updateChecks','Automatic update checks','Check GitHub for stable releases every 24 hours, independently of news scans.'),
+   updatePanel()),protectionPanel(),
    div('panel padded stack',row(icon('database'),title('Local storage'),fill(),chip((data.bytes/1048576).toFixed(2)+' MB',colors[1])),
    muted('SQLite stores news and workspace data here. The dashboard includes the newest 5,000 stories plus favorites, rated stories and those you manually add to categories.'),
-   div('path',data.dbPath),muted('Unmarked stories expire after 120 days. Backups include favorites, categories, keywords and preferences. They are compressed and unencrypted.'),
-   row(btn('Save compressed backup','download',()=>send('backup')),btn('Restore…','refresh',()=>send('restore')))),
+   div('path',data.dbPath),muted('Unmarked stories expire after 120 days. Backups include favorites, categories, notes and preferences. Registration stays on this computer.'),
+   div('wrap',!data.encrypted?btn('Unencrypted backup…','download',()=>send('backup')):null,btn('Restore…','refresh',()=>send('restore')))),
    div('panel padded stack',row(icon('shield'),title('Feed protection'),fill(),chip('Active',colors[0])),
     muted('SignalWatch renders publisher text only. The dashboard blocks remote scripts, frames, downloads and external network requests.'),
     muted('The collector reads public HTTPS feeds and linked profiles in publisher navigation. External links ask for confirmation and open in your default browser.')),
    div('panel padded stack',row(icon('logo'),title('SignalWatch'),fill(),menuLink('About',showAbout)),
-    muted('© 2026 Jesse Lee Shelley (ultros). Free to run unchanged. Modification, redistribution, resale and hosting require paid written permission.'),
+    muted('© 2026 Jesse Lee Shelley (ultros). '+(data.storeEdition?'Microsoft Store terms apply.':'Free to run unchanged. Modification, redistribution, resale and hosting require paid written permission.')),
     small('Map geometry and label positions from Natural Earth.'))));
 }

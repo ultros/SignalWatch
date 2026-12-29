@@ -8,6 +8,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../Feeds*.cs" Link="%(Filename)%(Extension)" />
+    <Compile Include="../../NotebookModels.cs" />
     <Compile Include="../../Models.cs" Link="Models.cs" />
     <PackageReference Include="AngleSharp" Version="1.10.0" />
   </ItemGroup>

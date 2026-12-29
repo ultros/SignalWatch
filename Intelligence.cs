@@ -408,7 +408,8 @@ public static partial class Intelligence
         if (learned != 0)
         {
             score += learned;
-            reasons.Add(learned > 0 ? "Similar to reports you rated higher" : "Similar to reports you rated lower");
+            reasons.Add((learned > 0 ? "Similar to reports you rated higher" : "Similar to reports you rated lower")+
+                $" · {learned:+0;-0} points");
         }
         if (story.Vote != 0)
         {

@@ -58,7 +58,8 @@ try
         "refresh preserves feedback and enriches missing profiles");
 
     store.SaveSource(source with { Enabled = false });
-    Check(store.Sources().Contains(checkedSource with { Enabled = false }), "stale edit preserves validators");
+    static Source WithoutHealth(Source s) => s with { LatestStory=null, LastArrival=null, QuietDays=7 };
+    Check(store.Sources().Select(WithoutHealth).Contains(checkedSource with { Enabled = false }), "stale edit preserves validators");
     var pending = item with { Url = item.Url + "disabled" };
     Check(store.Ingest(new FetchResult(checkedSource, [pending])).Count == 0, "disabled feed rejects pending fetch");
     store.SaveSource(source);
@@ -67,7 +68,7 @@ try
     var preferences = new Preferences { IntervalHours = 12, Muted = ["AI"], WatchTerms = ["ML"], LastRun = now };
     store.SaveSettings(preferences);
     store = new Store(dbPath, [source, second]);
-    Check(store.Sources().Single() == checkedSource, "removed defaults stay removed after restart");
+    Check(WithoutHealth(store.Sources().Single()) == checkedSource, "removed defaults stay removed after restart");
     Check(store.Settings() is { IntervalHours: 12, Muted: ["AI"], WatchTerms: ["ML"] } p && p.LastRun == now,
         "preferences and watch lists persist");
 
@@ -108,6 +109,9 @@ try
         legacy.Open();
         using var cmd = legacy.CreateCommand();
         cmd.CommandText = """
+            DROP TABLE revisions;
+            DROP TABLE rating_times;
+            DROP INDEX source_publications;
             DROP TABLE workspace_stories;
             DROP TABLE workspace_terms;
             DROP TABLE workspace_categories;
@@ -199,7 +203,7 @@ try
         && store.Settings() is { AutoStart: true, IntervalHours: 12 }
         && store.Workspace().Categories.Single(c => c.Id == tech).Included.Single() == bookmark.Url
         && store.Workspace().StarredTerms.Single() == term && store.Stories().Single(s => s.Url == item.Url).Saved
-        && store.Notices().Single() == alert && store.Sources().Single() == checkedSource,
+        && store.Notices().Single() == alert && WithoutHealth(store.Sources().Single()) == checkedSource,
         "restore includes WAL, workspace and settings, retaining Windows sign-in preference");
     store.RestoreBackup(safety);
     Check(store.Settings().IntervalHours == 24 && store.Workspace().Categories.Single().Id == extra &&
@@ -223,7 +227,7 @@ try
         catch (InvalidDataException)
         {
             Check(store.Workspace().Categories.Single().Name == "New" &&
-                store.Sources().Single() == checkedSource && store.Stories().Count == 253 &&
+                WithoutHealth(store.Sources().Single()) == checkedSource && store.Stories().Count == 253 &&
                 store.Notices().Single() == alert && store.Settings() is { IntervalHours: 12, AutoStart: true } &&
                 Directory.GetFiles(folder.FullName, "SignalWatch-before-restore-*.sqlite.gz").Length == safetyCount &&
                 Directory.GetFiles(folder.FullName, ".restore-*").Length == 0,
@@ -258,7 +262,7 @@ try
     RejectArchive(bytes, "bad gzip checksum");
     Array.Fill<byte>(bytes, 0xff, bytes.Length - 4, 4);
     RejectArchive(bytes, "oversized declared output");
-    RejectEdit("PRAGMA user_version=3", "future schema");
+    RejectEdit("PRAGMA user_version=4", "future schema");
     RejectEdit("CREATE TRIGGER unknown AFTER INSERT ON stories BEGIN SELECT 1; END", "unexpected trigger");
     RejectEdit("DROP INDEX stories_newest", "missing index");
     RejectEdit("UPDATE workspace_stories SET story_id=story_id+2000000", "broken foreign key");
@@ -295,6 +299,25 @@ try
         Directory.GetFiles(folder.FullName, ".restore-*").Length == 0 &&
         Directory.GetFiles(folder.FullName, ".backup-*").Length == 0,
         "restored data survives reopen and staging files are removed");
+    ProtectionChecks.Run(folder.FullName, Check);
+    var securePath=Path.Combine(folder.FullName,"fresh.sqlite");
+    var clean=new Store(securePath,[source],encryptNew:true);
+    Check(clean.IsEncrypted && new Store(securePath,[]).IsEncrypted,"first launch uses encryption with a recoverable Windows key");
+    clean.Ingest(new(checkedSource,[item]));
+    clean.Feedback(item.Url,vote:1,saved:true);
+    var v2=item with { Collected=now.AddSeconds(3),Title="Correction: revised report",Summary="Adjusted coverage." };
+    clean.Ingest(new(checkedSource with {Checked=now.AddSeconds(3)},[v2]));
+    var updated=clean.Stories().Single();
+    Check(updated is { Saved:true,Vote:1,RatedAt:not null,Revision:"Correction" } &&
+        clean.History(item.Url).Single().Title==item.Title,"changed report preserves votes and previous text");
+    Check(clean.StoriesAt(now.AddSeconds(-1)).Count==0 && clean.StoriesAt(now).Single() is {Title:"One story",Vote:0,Saved:false} &&
+        clean.StoriesAt(now.AddSeconds(4)).Single().Title==v2.Title, "historical ranking uses only collected information");
+    clean.ReviewChange(item.Url,v2.Collected);
+    clean.ClearRatings([item.Url]);
+    Check(clean.Stories().Single() is { Revision:null,ChangedAt:not null,Vote:0,Saved:true,RatedAt:null }, "review and rating reset leave the favorite intact");
+    clean.Ingest(new(checkedSource with {Checked=now.AddSeconds(5)},[v2 with {Title="Retracted report",Collected=now.AddSeconds(5)}]));
+    Check(clean.Stories().Single().Revision=="Withdrawal" && clean.Sources().Single().LatestStory==item.Published,
+        "retraction flag with original publication time");
 }
 finally
 {

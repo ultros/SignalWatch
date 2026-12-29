@@ -90,7 +90,7 @@ function panelHead(key,name,...actions){return div('panel-head',icon(key,19),tit
 function exportCsv(rows){send('export',{rows:rows.map(r=>r.map(v=>String(v??'')))})}
 function askTerm(mode){
  const field=input(mode==='mute'?'Phrase, topic or publisher':'Topic, product or keyword');
- const add=()=>{if(field.value.trim()){send(mode,{term:field.value.trim(),add:true});closeDialog()}};
+ const add=()=>{const t=field.value.trim();if(t){closeDialog();if(mode==='mute')changeMute(t,false);else send(mode,{term:t,add:true})}};
  field.onkeydown=e=>{if(e.key==='Enter')add()};
  modal(title(mode==='watch'?'Add to watchlist':'Mute related alerts'),
  muted(mode==='mute'?'Matching stories stay in the news feed.':'Matching stories will rank higher. Use a topic name to include all its keywords.'),

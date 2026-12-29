@@ -1,5 +1,5 @@
 SIGNALWATCH FREE USE LICENSE
-Version 1.0
+Version 1.1
 
 Copyright (c) 2026 Jesse Lee Shelley (GitHub @ultros).
 All rights reserved.
@@ -13,6 +13,12 @@ to each person or organization that complies with this license ("you").
 
 2. Free use of unmodified copies
 
+This license covers the direct-download free edition and this repository.
+The paid SignalWatch Plus edition distributed by Microsoft Store is offered
+separately under the applicable Store license. See STORE-LICENSE.md. This
+free license does not grant a paid Store entitlement. A build for testing
+does not grant the right to enable or sell a paid edition.
+
 You may download, inspect, compile without changing the source, install and
 run the unmodified Software for your own purposes, including internal use at
 work and within a business, without a fee. You may make copies necessary for
@@ -21,6 +27,12 @@ attribution and other notices intact. Use of the Software's built-in settings,
 data import, feed selection, watchlists and reporting features is permitted.
 You may use and share the reports you generate, subject to any applicable
 rights in third-party content. This does not authorize sharing the Software.
+
+You may deploy the unmodified registration module on infrastructure you
+control solely for private, internal evaluation with test products and data.
+Production service operation for third parties, including use with a separate
+commercial product, requires the Owner's prior paid written permission.
+Configuring the module using its documented configuration files is permitted.
 
 3. Paid written permission required
 

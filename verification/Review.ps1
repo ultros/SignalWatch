@@ -12,10 +12,10 @@ Push-Location -LiteralPath $root
 try {
     Invoke-ReviewCheck dotnet @('build','SignalWatch.csproj','-c','Release','-p:RestoreLockedMode=true','-p:NuGetAuditMode=all','-warnaserror:NU1900,NU1901,NU1902,NU1903,NU1904,NU1905')
     Invoke-ReviewCheck dotnet @('list','SignalWatch.csproj','package','--vulnerable','--include-transitive')
-    foreach ($suite in 'analysis','feeds','store','updates') {
+    foreach ($suite in 'analysis','feeds','store','updates','notebook') {
         Invoke-ReviewCheck dotnet @('run','--project',"verification/$suite",'-c','Release')
     }
-    foreach ($suite in 'reports','categories','locations') {
+    foreach ($suite in 'reports','categories','locations','discovery','notebook') {
         Invoke-ReviewCheck node @("verification/$suite/check.cjs")
     }
     if ($Desktop -or $Live) {

@@ -42,7 +42,7 @@ internal sealed partial class Dashboard
         Separator(file);
         Add(file, "&Export stories to CSV…", () => MenuCommand("export"), "Ctrl+E");
         Add(file, "Create Top 5 &report…", () => Route("reports"));
-        Add(file, "Save compressed &backup…", () => MenuCommand("backup"), "Ctrl+Shift+B");
+        Add(file, "Save &backup…", () => MenuCommand("backup"), "Ctrl+Shift+B");
         Add(file, "&Restore backup…", () => MenuCommand("restore"));
         Separator(file);
         Add(file, "Minimize to &tray", Hide);
@@ -65,6 +65,7 @@ internal sealed partial class Dashboard
         foreach (var (caption,page) in new (string,string)[]
         {
             ("&Overview","overview"), ("&My workspace","library"), ("&News feed","feed"), ("&Emerging topics","trend"),
+            ("Discovery","discovery"), ("Notebook","notebook"), ("Review center","review"),
             ("&Topic tree","tree"), ("&Hardware","hardware"), ("Favorite &stories","saved"),
             ("SEO && &AEO","seo"), ("Top 5 &reports","reports"), ("A&lerts","alerts"), ("So&urces","sources")
         }) Add(view,caption,()=>Route(page));
@@ -85,6 +86,8 @@ internal sealed partial class Dashboard
         tools.DropDownOpening += (_, _) => { scan.Checked = _config.Automatic; alerts.Checked = _config.Notifications; };
         Add(tools, "Manage &sources", () => Route("sources"));
         Add(tools, "Alert &rules", () => Route("alerts"));
+        Add(tools, "Registration and edition", () => Route("settings"));
+        Add(tools, "Toggle screen-sharing privacy", () => SetSharing(!_sharing), "Ctrl+Shift+P");
         Separator(tools);
         Add(tools, "&Settings", () => Route("settings"), "Ctrl+,");
         var help = TopMenu("&Help");

@@ -1,0 +1,8 @@
+private/data/
+*.json
+*.sqlite*
+*.swr
+*.jsonl
+*.key
+*.tmp
+*.bak

@@ -16,6 +16,7 @@ internal sealed partial class Dashboard
                 "/releases/tag/v" + version,
             "releases" => "/releases",
             "license" => "/blob/main/LICENSE",
+            "privacy" => "/blob/main/PRIVACY.md",
             "notices" => "/blob/main/THIRD-PARTY-NOTICES.md",
             "guide" => "#readme",
             "project" => "",
@@ -46,6 +47,7 @@ internal sealed partial class Dashboard
 
     private async Task CheckUpdatesAsync(bool manual)
     {
+        if (StoreEdition) { Toast("Updates are managed by Microsoft Store."); return; }
         if (_quitting || _restoring) return;
         if (_checking)
         {
@@ -80,7 +82,7 @@ internal sealed partial class Dashboard
             var updated = _config with { Updates = result };
             _store.SaveSettings(updated);
             _config = updated;
-            if (announce && !_verify)
+            if (announce && !_verify && !_sharing)
             {
                 _updateBalloon = true;
                 _tray.ShowBalloonTip(9000, $"SignalWatch {latest} is available",

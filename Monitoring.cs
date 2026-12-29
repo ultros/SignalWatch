@@ -22,7 +22,18 @@ internal sealed partial class Dashboard
         if (!_ready || _quitting || _restoring) return;
         if (_activate.WaitOne(0)) RestoreWindow();
         var now = DateTimeOffset.UtcNow;
-        if (!_verify) _ = CheckUpdatesIfDueAsync(now);
+        if (!_verify)
+        {
+            if (!StoreEdition) _ = CheckUpdatesIfDueAsync(now);
+            ProtectionTick(now);
+            RegistrationTick(now);
+            if (_config.MuteExpiry.Any(k=>k.Value<=now))
+            {
+                var active=_config.MuteExpiry.Where(k=>k.Value>now).ToDictionary();
+                try { Persist(_config with { MuteExpiry=active, Muted=[.. _config.Muted.Where(k=>!_config.MuteExpiry.ContainsKey(k)||active.ContainsKey(k))] }); }
+                catch (Exception) { Toast("Cannot save expired rules. Check storage."); }
+            }
+        }
         if (!_verify && !_scanning && Monitoring.Due(_config, now, _retryAfter == default ? null : _retryAfter))
             _ = ScanAsync();
     }
@@ -55,7 +66,14 @@ internal sealed partial class Dashboard
                     return await Task.Run(async () =>
                     {
                         FetchResult result;
-                        try { result = await Feeds.FetchAsync(source, token); }
+                        try
+                        {
+#if DEBUG
+                            if (_soaking) result = SimulatedNews(source);
+                            else
+#endif
+                            result = await Feeds.FetchAsync(source, token);
+                        }
                         catch (Exception e) when (!token.IsCancellationRequested)
                         {
                             result = new(source with { Error = e.Message, Checked = DateTimeOffset.UtcNow }, []);
@@ -159,6 +177,7 @@ internal sealed partial class Dashboard
             var snapshot = new
             {
                 type = "snapshot", result, sources = _store.Sources(), catalog = Intelligence.Catalog,
+                encrypted = _store.IsEncrypted, plus=Plus, storeEdition=StoreEdition, sharing=_sharing,
                 notices = _store.Notices(), config = _config, bytes = new FileInfo(_database).Length +
                     (new FileInfo(_database + "-wal") is { Exists: true } wal ? wal.Length : 0),
                 dbPath = _database

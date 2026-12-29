@@ -15,7 +15,7 @@ function watchChoice(t){
 }
 function muteChoice(t){
  const off=has(data.config.muted,t);
- return choice(off?'Unmute related alerts':'Mute related alerts','mute',()=>send('mute',{term:t,add:!off}));
+ return choice(off?'Unmute related alerts':'Mute related alerts','mute',()=>changeMute(t,off));
 }
 function keywordChoices(t){
  return [{heading:'Link “'+t+'”'},...library.categories.map(c=>{
@@ -83,6 +83,8 @@ function storyActions(item,event){
   ...(auto.length?[submenu('Keep in category','check',auto.map(c=>choice(c.name,'library',()=>setMember(c,s.url,1))))]:[]),
   submenu('Link keyword to category','link',rules),
   null,choice('Read story','feed',()=>showStory(s.url)),
+  submenu('Notebook','notebook',notebookActions(item)),
+  choice('Explore story paths','tree',()=>openDiscovery('events',s.url)),
   choice('Open original source…','external',()=>send('open',{url:s.url})),
   choice(s.seen?'Mark as unread':'Mark as read','watch',()=>{
    if(popupStory===s.url)closeDialog();
@@ -94,7 +96,7 @@ function storyActions(item,event){
    null,...related]),
   submenu('Mute or unmute alerts','alerts',terms.map(t=>{
    const muted=has(data.config.muted,t);
-   return choice((muted?'Unmute ':'Mute ')+t,muted?'alerts':'mute',()=>send('mute',{term:t,add:!muted}));
+   return choice((muted?'Unmute ':'Mute ')+t,muted?'alerts':'mute',()=>changeMute(t,muted));
   })),
   null,copyChoice('Copy headline',s.title),copyChoice('Copy link',s.url)];
 }

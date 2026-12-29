@@ -7,3 +7,10 @@ obj/
 artifacts/
 .vs/
 *.log
+*.pfx
+*.p12
+*.key
+*.swb
+*.swr
+registration.dat
+metadata.local.json

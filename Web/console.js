@@ -6,7 +6,7 @@ Object.assign(paths,{
  aim:'M20 12a8 8 0 1 1-16 0 8 8 0 0 1 16 0 M12 2v5m0 10v5M2 12h5m10 0h5'
 });
 const consoleCyan='#42e9e2', amber='#ffb454', red='#ff686f';
-const workspace=['feed','trend','tree','hardware','library','seo','reports','alerts','sources','settings'];
+const workspace=['feed','trend','tree','hardware','library','notebook','discovery','seo','reports','review','alerts','sources','settings'];
 const slot=(cls,key,...children)=>{
  const node=div(cls,...children);node.dataset.scroll=key;return node;
 };
@@ -30,8 +30,8 @@ function shell(){
  const sidebar=$('#sidebar'),position=sidebar.querySelector('.links')?.scrollTop||0;
  if(front)sidebar.replaceChildren();
  else {
-  const links=div('links',label('Workspace'),['overview',...workspace.slice(0,5)].map(k=>navButton(k)),
-   label('Analysis'),workspace.slice(5,7).map(k=>navButton(k)),label('Monitor'),workspace.slice(7,9).map(k=>navButton(k)));
+  const links=div('links',label('Workspace'),['overview',...workspace.slice(0,6)].map(k=>navButton(k)),
+   label('Analysis'),workspace.slice(6,9).map(k=>navButton(k)),label('Monitor'),workspace.slice(9,12).map(k=>navButton(k)));
   sidebar.replaceChildren(links,div('side-end',navButton('settings')));links.scrollTop=position;
  }
  const find=input(innerWidth<1170?'Search news…':'Search news, topics, sources…',state.filters.query||'');
@@ -70,7 +70,7 @@ function updateLink(){
  if(releaseInfo.available)button.title='Review SignalWatch '+releaseInfo.latest;
 }
 function updateBar(){
- if(!data||!$('#clock'))return;
+ if(!data||sharing||!$('#clock'))return;
  const now=new Date(),cfg=data.config,iso=now.toISOString();
  $('#local-time').textContent=now.toTimeString().slice(0,8);
  $('#clock').textContent=iso.slice(11,19);
@@ -158,14 +158,15 @@ function fieldsPanel(){
   })));
 }
 function sourcePanel(){
- const list=data.sources.filter(s=>s.enabled),ok=list.filter(s=>s.checked&&!s.error).length;
+ const list=data.sources.filter(s=>s.enabled),ok=list.filter(s=>s.checked&&!s.error&&!stale(s)).length;
+ const quiet=list.filter(stale).length;
  const bad=list.filter(s=>s.error).length;
  const control=action(el('button','segments',list.slice(0,100).map(s=>
-   hint(span(!s.checked?'':s.error?'offline':'online'),s.name+(s.error?' · '+s.error:'')))),()=>navigate('sources'));
+    hint(span(!s.checked?'':s.error?'offline':stale(s)?'quiet':'online'),s.name+(s.error?' · '+s.error:stale(s)?' · Quiet':'')))),()=>navigate('sources'));
  control.setAttribute('aria-label','Open sources');
  return div('panel source-panel',panelHead('sources','Source health',tool('arrow','Manage sources',()=>navigate('sources'))),
-  div('source-body',row(span('online-total',num(ok),small(' / '+list.length)),span('muted','online'),fill(),
-   bad?span('error',bad+' unavailable'):null),control));
+  div('source-body',row(span('online-total',num(ok+quiet),small(' / '+list.length)),span('muted','online'),fill(),
+    bad?span('error',bad+' unavailable'):quiet?small(quiet+' quiet'):null),control));
 }
 function activityPanel(){
  const v=buckets(data.week,24,1),count=v.reduce((a,b)=>a+b,0);
@@ -173,6 +174,7 @@ function activityPanel(){
   const bar=span('volume');bar.style.height=Math.max(2,n/Math.max(1,...v)*100)+'%';
   return hint(bar,num(n)+' stories · '+(24-i)+'–'+(23-i)+'h ago');
  }));
+ bars.setAttribute('role','img');bars.setAttribute('aria-label','Hourly story counts, oldest first · '+v.join(', '));
  return div('panel activity-panel',panelHead('pulse','News volume',small('24H')),
   action(el('button','activity-body',row(span('online-total',num(count)),span('muted','stories')),bars,
    div('axis',span('','−24h'),span('','−12h'),span('','Now'))),()=>navigate('feed',{view:'latest',range:1})));

@@ -5,7 +5,11 @@ param(
     [string]$ProductName = 'SignalWatch',
     [ValidatePattern('^[\p{L}\p{N}][\p{L}\p{N} .,&()_''-]{0,95}$')]
     [string]$Publisher,
-    [string]$IsccPath
+    [string]$IsccPath,
+    [ValidatePattern('^[0-9A-Fa-f]{40}$')][string]$SigningThumbprint,
+    [string]$AzureMetadata,
+    [string]$AzureDlib,
+    [string]$SignToolPath
 )
 
 $ErrorActionPreference = 'Stop'
@@ -27,7 +31,40 @@ if (!$IsccPath) {
 if (!$IsccPath -or !(Test-Path -LiteralPath $IsccPath -PathType Leaf)) {
     throw 'Install Inno Setup 6.7+ or use -IsccPath to specify ISCC.exe.'
 }
-$documents = 'LICENSE', 'README.md', 'THIRD-PARTY-NOTICES.md'
+$documents = 'LICENSE', 'README.md', 'PRIVACY.md', 'THIRD-PARTY-NOTICES.md', 'STORE-LICENSE.md'
+if ($AzureMetadata -and $SigningThumbprint) { throw 'Select a single signing identity.' }
+if ($SigningThumbprint -or $AzureMetadata) {
+    if (!$SignToolPath) {
+        $sdk = Join-Path ([Environment]::GetFolderPath('ProgramFilesX86')) 'Windows Kits\10\bin'
+        $SignToolPath = Get-ChildItem -Path "$sdk\*\x64\signtool.exe" -File |
+            Sort-Object FullName -Descending | Select-Object -First 1 -ExpandProperty FullName
+    }
+    if (!$SignToolPath -or !(Test-Path -LiteralPath $SignToolPath -PathType Leaf)) { throw 'Install the Windows SDK signing tools.' }
+    if ($AzureMetadata -and (!$AzureDlib -or !(Test-Path -LiteralPath $AzureDlib -PathType Leaf))) { throw 'Specify Azure.CodeSigning.Dlib.dll.' }
+}
+function Set-ReleaseSignature([string]$Path) {
+    if (!$SigningThumbprint -and !$AzureMetadata) { return }
+    $options=@('sign','/fd','SHA256','/td','SHA256')
+    if ($AzureMetadata) {
+        $options+=@('/tr','http://timestamp.acs.microsoft.com','/dlib',$AzureDlib,'/dmdf',$AzureMetadata)
+    } else {
+        $options+=@('/tr','http://timestamp.digicert.com','/sha1',$SigningThumbprint)
+    }
+    & $SignToolPath @options $Path
+    if ($LASTEXITCODE) { throw "Signing failed for $Path" }
+    $sig=Get-AuthenticodeSignature -LiteralPath $Path
+    if (!$sig.TimeStamperCertificate -or !$sig.SignerCertificate -or
+        ($SigningThumbprint -and $sig.SignerCertificate.Thumbprint -ne $SigningThumbprint)) {
+        throw "Missing timestamp or unexpected signer for $Path"
+    }
+    if ($sig.Status -ne 'Valid') {
+        if ($AzureMetadata -or $sig.SignerCertificate.Subject -ne 'CN=SignalWatch Local Signing' -or
+            $sig.SignerCertificate.Issuer -ne $sig.SignerCertificate.Subject -or $sig.Status -eq 'HashMismatch') {
+            throw "Unexpected signature status for $Path ($($sig.StatusMessage))"
+        }
+        Write-Warning "Locally signed. This identity is not publicly trusted."
+    }
+}
 foreach ($name in $documents) {
     if (!(Test-Path -LiteralPath (Join-Path $root $name) -PathType Leaf)) { throw "Missing release document $name." }
 }
@@ -53,10 +90,12 @@ if (Test-Path -LiteralPath $publish) {
 New-Item -ItemType Directory -Path $publish, $installer -Force | Out-Null
 dotnet publish $project -r win-x64 -c Release --self-contained true -o $publish -p:RestoreLockedMode=true -p:DebugType=None -p:DebugSymbols=false -p:SatelliteResourceLanguages=en -p:PublishDocumentationFiles=false -p:PublishReferencesDocumentationFiles=false
 if ($LASTEXITCODE -ne 0) { throw 'dotnet publish failed.' }
-foreach ($name in 'SignalWatch.exe', 'SignalWatch.dll', 'WebView2Loader.dll', 'e_sqlite3.dll', 'coreclr.dll') {
+foreach ($name in 'SignalWatch.exe', 'SignalWatch.dll', 'WebView2Loader.dll', 'sqlite3mc.dll', 'coreclr.dll') {
     if (!(Test-Path -LiteralPath (Join-Path $publish $name) -PathType Leaf)) { throw "Missing $name." }
 }
 foreach ($name in $documents) { Copy-Item -LiteralPath (Join-Path $root $name) -Destination $publish }
+Set-ReleaseSignature (Join-Path $publish 'SignalWatch.exe')
+Set-ReleaseSignature (Join-Path $publish 'SignalWatch.dll')
 if (Test-Path -LiteralPath "$root\Licenses" -PathType Container) {
     Copy-Item -LiteralPath "$root\Licenses" -Destination $publish -Recurse
 }
@@ -66,6 +105,7 @@ $deps = Get-Content -Raw -LiteralPath "$publish\SignalWatch.deps.json" | Convert
 $assets = Get-Content -Raw -LiteralPath "$root\obj\project.assets.json" | ConvertFrom-Json
 $noticeDir = Join-Path $publish 'Licenses'
 New-Item -ItemType Directory -Path $noticeDir -Force | Out-Null
+Copy-Item -LiteralPath "$root\packaging\store\SQLite3MC" -Destination $noticeDir -Recurse
 function Copy-PackageNotice([string]$Id, [string]$Name, [string]$Target) {
     $library = $deps.libraries.PSObject.Properties.Name | Where-Object { $_ -like "$Id/*" }
     if (!$library) { throw "No published version for $Id." }
@@ -90,6 +130,7 @@ $baseName = ($ProductName -replace ' +', '-') + "-$version-win-x64-Setup"
 & $IsccPath /Q "/O$installer" "/F$baseName" "/DProductName=$ProductName" "/DPublisher=$Publisher" "/DProductVersion=$version" "$root\packaging\Windows.iss"
 if ($LASTEXITCODE -ne 0) { throw 'Installer compilation failed.' }
 $file = Join-Path $installer "$baseName.exe"
+Set-ReleaseSignature $file
 $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $file).Hash.ToLowerInvariant()
 Set-Content -Encoding ASCII -LiteralPath "$file.sha256" -Value "$hash  $baseName.exe"
 Write-Output "Installer $file"

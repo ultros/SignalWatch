@@ -2,13 +2,24 @@
 
 A Windows news monitor for emerging technology, cybersecurity, biosecurity, hardware and related fields. SignalWatch collects public RSS and Atom feeds, ranks stories locally and shows which topics are gaining coverage across publishers.
 
-**[Download the Windows x64 installer](https://github.com/ultros/SignalWatch/releases/download/v1.4.0/SignalWatch-1.4.0-win-x64-Setup.exe)** · [Releases and SHA-256 checksums](https://github.com/ultros/SignalWatch/releases) · [License](LICENSE) · [Quality and security review](docs/QUALITY.md)
+**[Download the Windows x64 installer](https://github.com/ultros/SignalWatch/releases/download/v1.5.0/SignalWatch-1.5.0-win-x64-Setup.exe)** · [Releases and SHA-256 checksums](https://github.com/ultros/SignalWatch/releases) · [License](LICENSE) · [Quality and security review](docs/QUALITY.md)
 
-**New in 1.4** · Restore backups in the app, snooze notifications without losing alert history, refresh one feed, inspect coverage behind SEO and AEO results, and edit your own ranked infographics.
+**New in 1.5** · Discover connections, track changes and test what you know. [Explore 100 optional feeds](docs/NEXT-100.md) · [Privacy](PRIVACY.md) · [Store edition](packaging/store/README.md) · [Registration server](registration-server/README.md)
 
-**Upgrading from 1.2 or earlier?** Use **Settings → Save compressed backup** before upgrading if you might return to the old version. First launch upgrades the local database and preserves your existing bookmarks as favorites. Older versions cannot open the upgraded database.
+**Before upgrading from 1.4 or earlier**, use File → Save compressed backup and exit the tray app. The first launch upgrades the library to schema 3. Earlier versions cannot open that format. Keep the pre-upgrade backup if you may need to downgrade.
 
 ![Full-screen SignalWatch dashboard with the peak story score, global coverage, rising topics and ranked news](docs/overview.png)
+
+## Explore, investigate and review
+
+- **Discovery** surfaces an unfamiliar topic, new combinations of fields, linked coverage and recurring questions. Story paths estimate relationships by title similarity, timing and sources. Separate websites may share reporting. Review the original articles before treating them as independent.
+- **Notebook** records conflicting claims with resolution notes, tracks promises and possible follow-ups, scores predictions after you record the outcome and builds dated hardware milestones. Use the notebook icon on an article or its context menu. These checks use indexed articles, so an absent follow-up does not establish that a promise was broken.
+- **Review center** compares previous feed text at the same URL, flags possible corrections and withdrawals, identifies quiet feeds and lets you remove ratings by topic, publisher or date. Check your sources before sharing reports. Previously exported files cannot change automatically.
+- **Alert preview** shows matching retained alerts and indexed stories from the past 30 days. Choose 1, 7 or 30 days or leave the rule enabled until you unmute it.
+- **Ctrl+Shift+P** hides your workspace behind an aggregate screen and suppresses notifications until you reveal it. F6 focuses the current page. Interface scaling up to 150% and reduced motion are under Settings. Screen-sharing privacy is a visual aid and does not lock your computer.
+- **SignalWatch Plus** reserves historical replay and publisher impact for an active paid Microsoft Store license. Replay uses collected stories and available revisions up to the cutoff, without current votes or watches. Publisher impact recalculates coverage with one outlet omitted. Store publishing is pending. The free edition retains all other features. [Store licensing](STORE-LICENSE.md) covers Store purchases.
+
+![Discovery dashboard with a daily pick and connected articles](docs/discovery.png)
 
 ## My workspace
 
@@ -33,8 +44,8 @@ On a multi-monitor desktop, use the monitor button or **Ctrl+Shift+Left / Right*
 
 ## Getting started
 
-1. Install on Windows 10 or 11 x64 with the [Microsoft Edge WebView2 Evergreen Runtime](https://developer.microsoft.com/microsoft-edge/webview2/). Setup installs for the current user and includes the .NET runtime. The release is unsigned. Compare the file hash with the release checksum before installation.
-2. Open **SignalWatch** from Start. The first run contacts 24 public feeds and checks publisher navigation for public profile links. Results will vary with publisher activity and availability. No account or API key is required.
+1. Install on Windows 10 or 11 x64 with the [Microsoft Edge WebView2 Evergreen Runtime](https://developer.microsoft.com/microsoft-edge/webview2/). Setup installs for the current user and includes the .NET runtime. The direct installer is locally signed and timestamped. Its self-signed identity has no automatic Windows trust. Compare the SHA-256 digest with the release checksum, and follow your computer's software policy. No root certificate is installed.
+2. Open **SignalWatch** from Start. The first run contacts 24 public feeds and checks publisher navigation for public profile links. Results will vary with publisher activity and availability. No account or API key is required. Select **Sources → Feed directory** to filter the 100 ranked recommendations. Each **Add** enables and checks just that feed.
 3. Use **Topic tree** to explore 136 topics across 11 fields. Add terms to your watchlist or click a topic to open matching stories. **Hardware** includes privacy wearables, biometrics, sensors, processors and device security.
 4. Open a headline for its summary, source, ranking explanation, favorites, categories, feedback and mute controls. **More like this** and **Less like this** influence future rankings through locally stored topic and publisher preferences.
 5. Set the scan interval in **Settings**. Scans run every hour by default. Other options are 12 hours, 24 hours and weekly. An overdue scan runs when the app next starts or wakes. A feed can drop older entries between scans. If every source fails, automatic scans retry after 5, 15, 30 and then 60 minutes while running. A partially successful scan keeps the normal interval. Use **Sources → Check this feed now** for one enabled feed without moving the next scheduled scan.
@@ -86,11 +97,15 @@ Choose **Custom ranking** to start from scratch or **Edit as custom ranking** to
 
 The Windows account's local data folder at `%LOCALAPPDATA%\SignalWatch` contains `signals.sqlite` and a dedicated WebView2 profile. SQLite uses write-ahead logging. Story summaries use Brotli. Unmarked articles older than 120 days by both collection and publication date are pruned during maintenance. The dashboard analyzes the 5,000 most recent items plus all favorites, rated stories and manually filed stories. Those three groups are kept beyond the retention period. Automatic keyword matches alone follow normal retention.
 
-**Settings → Save compressed backup** writes a gzip-compressed, consistent SQLite snapshot. The database and backups are unencrypted. **File → Restore backup** accepts trusted SignalWatch backups. Wait for scans, backups and update checks to finish. Restore validates the archive and saves a compressed copy of the current database beside it in the local data folder before committing the replacement. Reopen the app after it exits. Windows startup registration stays unchanged. To undo a restore, use the same menu and select the pre-restore copy. See [restore limits](docs/QUALITY.md#restore-limits). Uninstall keeps user data.
+**New libraries start encrypted.** A random library key is protected for the current Windows account with DPAPI. Existing installations can use **Settings → Encrypt database** after saving and verifying a password-protected backup. Earlier plaintext copies stay unchanged. Keep a portable **Password backup** (.swb) outside this device and save your password securely. **Daily recovery copies** is optional and keeps seven Windows-account-protected copies (.swr) on this computer after a test restoration. Windows profile loss can prevent access to the library and those local copies. Only unencrypted libraries offer plain gzip exports. **File → Restore backup** accepts trusted SignalWatch backups. Wait for scans, backups and update checks to finish. Restore validates the archive and saves a compressed copy of the current database beside it in the local data folder before committing the replacement. Reopen the app after it exits. Windows startup registration stays unchanged. To undo a restore, use the same menu and select the pre-restore copy. Keep older unencrypted archives in protected storage. See [restore limits](docs/QUALITY.md#restore-limits). Uninstall keeps user data.
 
 Feeds are fetched directly over HTTPS by C# with response and time limits, no cookies, no OS proxy, checks for nonpublic addresses and redirects, and prohibited XML DTDs. Use public URLs without credentials. WebView2 renders an embedded local dashboard. Its own bundled JavaScript handles the interface and charts. Feed strings are rendered as text. The application blocks remote dashboard content, downloads, frames and inline scripts. It asks before opening links in the external browser. Outside sites have their own scripts and privacy practices.
 
-Setup offers to use the installed Microsoft .NET host for shortcuts when available. On the test machine Windows denied direct network access to the unsigned executable with error 10013. The .NET-hosted build collected all 24 feeds. If a network policy blocks a launch method, review approved deployment options with your administrator. Source status and per-feed errors are visible in **Sources**.
+Setup offers to use the installed Microsoft .NET host for shortcuts when available. The original unsigned executable received a Windows network policy denial during an earlier test. The .NET-hosted build collected all 24 feeds. If a network policy blocks a launch method, review approved deployment options with your administrator. Source status and per-feed errors are visible in **Sources**.
+
+## Optional registration
+
+By default there is no registration service contact. Settings → Edition & registration lets you consent to weekly check-ins at registration.derdynerdy.com and stop or request deletion later. The service is separate from Plus licensing. Deployment and DNS are pending. Local news works without the service. Read [privacy details](PRIVACY.md) and the [separate PHP deployment guide](registration-server/README.md).
 
 ## Build and verify an unchanged copy
 
@@ -117,6 +132,8 @@ dotnet .\bin\Debug\net10.0-windows\SignalWatch.dll --verify --workspace
 ```
 
 The debug verification run uses a separate `%LOCALAPPDATA%\SignalWatch.Verification` directory. The `--live` flag fetches public feeds and `--check-update` exercises GitHub checks. The `--layout` run checks the dashboard from 960×580 to 3440×1440 and captures example screens. Test screenshots and logs remain there. Installer output and its checksum go to `artifacts\installer`.
+
+The direct release build supports [local and Azure signing](docs/SIGNING.md). The [review log and limitations](docs/QUALITY.md) include long-run verification instructions.
 
 The packaged map files are ready to use. To regenerate them from the pinned Natural Earth archives, run `dotnet run --project verification/geodata -c Release` from the repository root.
 

@@ -43,8 +43,10 @@ function worldPanel(){
    ()=>navigate('feed',{location:p.name,range}))));
  map.setAttribute('aria-label',desc);bubble.hidden=true;
  const pause=tool(playMap?'pause':'play',playMap?'Pause map motion':'Play map motion',()=>{
+  if(data.config.reduceMotion){toast('Reduced motion is enabled in Settings.');return}
   playMap=!playMap;render();
  },'playback');
+ if(data.config.reduceMotion){pause.disabled=true;pause.setAttribute('aria-label','Motion reduced in Settings');pause.title='Motion reduced in Settings'}
  const expand=tool(state.mapOnly?'shrink':'full',state.mapOnly?'Restore dashboard · Esc':'Expand map',()=>{
   state.mapOnly=!state.mapOnly;render();
  },'expand-map');
@@ -168,7 +170,7 @@ function worldPanel(){
  }
  function animate(now){
   timer=0;
-  if(closed||!playMap||!mapVisible||document.hidden||!ready||!points.length||!map.isConnected)return;
+  if(closed||!playMap||data.config.reduceMotion||!mapVisible||document.hidden||!ready||!points.length||!map.isConnected)return;
   if(now-ms>=48){
    ms=now;fx.clearRect(0,0,w,h);
    fx.save();

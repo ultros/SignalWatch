@@ -1,0 +1,4 @@
+Options -Indexes
+<Files "register.php">
+    LimitRequestBody 512
+</Files>

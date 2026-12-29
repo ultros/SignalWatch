@@ -9,13 +9,18 @@ namespace SignalWatch;
 public sealed partial class Store
 {
     private readonly string path;
-    private readonly string connectionString;
+    private string connectionString;
+    public bool IsEncrypted { get; private set; }
 
-    public Store(string dbPath, IReadOnlyList<Source> defaults)
+    public Store(string dbPath, IReadOnlyList<Source> defaults, bool encryptNew = false)
     {
         path = Path.GetFullPath(dbPath);
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        connectionString = new SqliteConnectionStringBuilder { DataSource = path, ForeignKeys = true }.ToString();
+        if (encryptNew && !File.Exists(path) && !File.Exists(KeyFile(path)))
+            InitializeKey(path);
+        if (encryptNew && !File.Exists(KeyFile(path)) && new FileInfo(path) is { Exists:true,Length:0 })
+            throw new InvalidDataException("An empty library was found. Preserve this file and check your recovery copies.");
+        connectionString = OpenLibrary(path);
         using var db = Open();
         using var cmd = db.CreateCommand();
         cmd.CommandText = "PRAGMA journal_mode=WAL";
@@ -25,7 +30,7 @@ public sealed partial class Store
         cmd.Transaction = tx;
         cmd.CommandText = "PRAGMA user_version";
         var version = Convert.ToInt32(cmd.ExecuteScalar());
-        if (version > 2) throw new InvalidDataException("This database requires a newer version of SignalWatch.");
+        if (version > 3) throw new InvalidDataException("This database requires a newer version of SignalWatch.");
         if (version == 0)
         {
             cmd.CommandText = BaseSchema;
@@ -34,6 +39,7 @@ public sealed partial class Store
             foreach (var source in defaults) SaveSource(db, tx, source);
         }
         if (version < 2) CreateWorkspace(cmd);
+        if (version < 3) CreateHistory(cmd);
         tx.Commit();
     }
 
@@ -63,7 +69,7 @@ public sealed partial class Store
         {
             db.Open();
             using var cmd = db.CreateCommand();
-            cmd.CommandText = "PRAGMA trusted_schema=OFF";
+            cmd.CommandText = "PRAGMA trusted_schema=OFF; PRAGMA temp_store=MEMORY";
             cmd.ExecuteNonQuery();
             return db;
         }
@@ -82,7 +88,11 @@ public sealed partial class Store
         using var db = Open();
         using var cmd = db.CreateCommand();
         cmd.CommandText = """
-            SELECT name,url,category,enabled,etag,modified,checked_at,error,item_count
+            SELECT name,url,category,enabled,etag,modified,checked_at,error,item_count,
+              (SELECT MAX(published) FROM stories WHERE source_url=sources.url),
+              (SELECT MAX(collected) FROM stories WHERE source_url=sources.url),
+              (SELECT CAST((max(published)-min(published))*3.0 / max(1,count(*)-1)/864000000000 AS INTEGER)
+               FROM (SELECT published FROM stories WHERE source_url=sources.url ORDER BY published DESC LIMIT 12))
             FROM sources ORDER BY category COLLATE NOCASE,name COLLATE NOCASE
             """;
         using var r = cmd.ExecuteReader();
@@ -90,7 +100,9 @@ public sealed partial class Store
         while (r.Read())
             result.Add(new Source(r.GetString(0), r.GetString(1), r.GetString(2), r.GetBoolean(3),
                 r.IsDBNull(4) ? null : r.GetString(4), r.IsDBNull(5) ? null : Utc(r.GetInt64(5)),
-                r.IsDBNull(6) ? null : Utc(r.GetInt64(6)), r.IsDBNull(7) ? null : r.GetString(7), r.GetInt32(8)));
+                r.IsDBNull(6) ? null : Utc(r.GetInt64(6)), r.IsDBNull(7) ? null : r.GetString(7), r.GetInt32(8),
+                r.IsDBNull(9) ? null : Utc(r.GetInt64(9)), r.IsDBNull(10) ? null : Utc(r.GetInt64(10)),
+                r.IsDBNull(11) ? 7 : Math.Clamp(r.GetInt32(11), 3, 30)));
         return result;
     }
 
@@ -193,7 +205,7 @@ public sealed partial class Store
             saved.Value = item.Saved;
             seen.Value = item.Seen;
             if (add.ExecuteNonQuery() == 1) inserted.Add(item);
-            else if (item.Profiles.Length > 0)
+            else if (!RecordRevision(db, tx, item) && item.Profiles.Length > 0)
             {
                 enrich.Parameters["$profiles"].Value = profiles.Value;
                 enrich.Parameters["$url"].Value = item.Url;
@@ -229,27 +241,36 @@ public sealed partial class Store
         return StrictUtf8.GetString(buffer[..written]);
     }
 
-    public IReadOnlyList<Story> Stories(int limit = 5000)
+    public IReadOnlyList<Story> Stories(int limit = 5000) => ReadStories(limit, null);
+    public IReadOnlyList<Story> StoriesAt(DateTimeOffset cutoff) => ReadStories(5000, cutoff);
+
+    private IReadOnlyList<Story> ReadStories(int limit, DateTimeOffset? cutoff)
     {
         using var db = Open();
         using var cmd = db.CreateCommand();
         // Keep the user's library and all learning examples in the working set.
-        cmd.CommandText = """
+        cmd.CommandText = cutoff.HasValue ? ReplaySql : """
             WITH selected(id) AS (
                 SELECT id FROM (SELECT id FROM stories ORDER BY published DESC,id DESC LIMIT $limit)
                 UNION SELECT id FROM stories WHERE saved=1 OR vote<>0
                 UNION SELECT story_id FROM workspace_stories WHERE membership=1
             )
-            SELECT url,title,summary_br,publisher,source_url,published,collected,profiles,vote,saved,seen
-            FROM stories WHERE id IN selected ORDER BY published DESC,id DESC
+            SELECT url,s.title,s.summary_br,publisher,source_url,s.published,collected,s.profiles,vote,saved,seen,
+                a.rated_at, CASE WHEN v.reviewed=0 THEN v.kind END, v.observed
+            FROM stories s LEFT JOIN rating_times a ON a.story_id=s.id
+            LEFT JOIN revisions v ON v.story_id=s.id AND v.observed=(
+                SELECT max(observed) FROM revisions WHERE story_id=s.id)
+            WHERE s.id IN selected ORDER BY s.published DESC,s.id DESC
             """;
+        if (cutoff != null) cmd.Parameters.AddWithValue("$at", cutoff.Value.UtcTicks);
         cmd.Parameters.AddWithValue("$limit", Math.Max(0, limit));
         using var r = cmd.ExecuteReader();
         List<Story> result = [];
         while (r.Read())
             result.Add(new Story(r.GetString(0), r.GetString(1), Expand((byte[])r[2]), r.GetString(3), r.GetString(4),
                 Utc(r.GetInt64(5)), Utc(r.GetInt64(6)), JsonSerializer.Deserialize<string[]>(r.GetString(7)) ?? [],
-                r.GetInt32(8), r.GetBoolean(9), r.GetBoolean(10)));
+                r.GetInt32(8), r.GetBoolean(9), r.GetBoolean(10), r.IsDBNull(11) ? null : Utc(r.GetInt64(11)),
+                r.IsDBNull(12) ? null : r.GetString(12), r.IsDBNull(13) ? null : Utc(r.GetInt64(13))));
         return result;
     }
 
@@ -257,7 +278,9 @@ public sealed partial class Store
     {
         if (vote is < -1 or > 1) throw new ArgumentOutOfRangeException(nameof(vote));
         using var db = Open();
+        using var tx = db.BeginTransaction();
         using var cmd = db.CreateCommand();
+        cmd.Transaction = tx;
         cmd.CommandText = """
             UPDATE stories SET vote=coalesce($vote,vote),saved=coalesce($saved,saved),seen=coalesce($seen,seen)
             WHERE url=$url
@@ -267,6 +290,14 @@ public sealed partial class Store
         cmd.Parameters.AddWithValue("$saved", Value(saved));
         cmd.Parameters.AddWithValue("$seen", Value(seen));
         cmd.ExecuteNonQuery();
+        if (vote != null)
+        {
+            cmd.CommandText = vote == 0 ? "DELETE FROM rating_times WHERE story_id=(SELECT id FROM stories WHERE url=$url)" :
+                "INSERT OR REPLACE INTO rating_times SELECT id,$time FROM stories WHERE url=$url";
+            cmd.Parameters.AddWithValue("$time", DateTimeOffset.UtcNow.UtcTicks);
+            cmd.ExecuteNonQuery();
+        }
+        tx.Commit();
     }
 
     public Preferences Settings()
@@ -326,7 +357,11 @@ public sealed partial class Store
         cmd.ExecuteNonQuery();
     }
 
-    public void Backup(string gzipPath) => WriteBackup(gzipPath, safety: false);
+    public void Backup(string gzipPath)
+    {
+        if (IsEncrypted) throw new InvalidOperationException("Use Password backup for an encrypted library.");
+        WriteBackup(gzipPath, safety: false);
+    }
 
     private void WriteBackup(string gzipPath, bool safety)
     {

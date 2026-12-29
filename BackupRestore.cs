@@ -13,33 +13,25 @@ public sealed partial class Store
     private static readonly (string Name, int Limit, int Version)[] RestoreTables =
     [
         ("sources", 2_000, 1), ("stories", 500_000, 1), ("notices", 20_000, 1),
-        ("workspace_categories", 2_000, 2), ("workspace_terms", 20_000, 2), ("workspace_stories", 100_000, 2)
+        ("workspace_categories", 2_000, 2), ("workspace_terms", 20_000, 2), ("workspace_stories", 100_000, 2),
+        ("revisions", 500_000, 3), ("rating_times", 50_000, 3)
     ];
 
     /// <summary>
     /// Restores a v1 or v2 snapshot, returning the absolute path of the rollback backup.
     /// Stop background work before calling and reload all caches on success.
     /// </summary>
-    public string RestoreBackup(string gzipPath)
+    public string RestoreBackup(string gzipPath, string? password = null)
     {
         var directory = Path.GetDirectoryName(path)!;
-        var stage = Path.Combine(directory, $".restore-{Guid.NewGuid():N}.sqlite");
-        var safety = Path.Combine(directory, $"SignalWatch-before-restore-{DateTime.UtcNow:yyyyMMdd-HHmmss}-{Guid.NewGuid():N}.sqlite.gz");
+        var safety = Path.Combine(directory, $"SignalWatch-before-restore-{DateTime.UtcNow:yyyyMMdd-HHmmss}-{Guid.NewGuid():N}");
         var deadline = Environment.TickCount64 + 120_000;
-        using var input = File.OpenRead(gzipPath);
-        var file = new FileStream(stage, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.Read);
+        EnsureSpace(path, 3);
         try
         {
-            // Keep the original handle open, denying writes and replacement
-            // for the entire lifetime of SQLite's immutable reader.
-            using var guard = file;
-            Unpack(input, file, deadline);
-            using var source = new SqliteConnection(new SqliteConnectionStringBuilder
-            {
-                DataSource = new Uri(stage).AbsoluteUri + "?immutable=1",
-                Mode = SqliteOpenMode.ReadOnly, Pooling = false, DefaultTimeout = 5
-            }.ToString());
-            source.Open();
+            using var source = ReadArchive(gzipPath, password, deadline, out var protectedFile);
+            var sealSafety = IsEncrypted || protectedFile;
+            safety += sealSafety ? ".swr" : ".sqlite.gz";
             var version = CheckArchive(source, deadline);
             var settings = ReadPreferences(source);
             var autoStart = Settings().AutoStart;
@@ -59,6 +51,8 @@ public sealed partial class Store
             // Only copy validated values. The archive's SQL, indexes, statistics and
             // SQLite pages must never be installed in the running database.
             cmd.CommandText = """
+                DELETE FROM revisions;
+                DELETE FROM rating_times;
                 DELETE FROM workspace_stories;
                 DELETE FROM workspace_terms;
                 DELETE FROM workspace_categories;
@@ -81,19 +75,14 @@ public sealed partial class Store
             // A separate reader sees the last committed WAL snapshot. The writer
             // transaction prevents competing writes until the safety copy is complete.
             // Disposing the transaction rolls back any validation, I/O or commit error.
-            WriteBackup(safety, safety: true);
+            if (sealSafety) SaveVerified(safety, null, overwrite: false);
+            else WriteBackup(safety, safety: true);
             tx.Commit();
             return safety;
         }
         catch (Exception e) when (e is SqliteException or ArgumentException or JsonException or FormatException or OverflowException)
         {
             throw new InvalidDataException("The backup could not be read or restored. The existing library was retained.", e);
-        }
-        finally
-        {
-            // Do not report a failed restore after a successful COMMIT.
-            try { File.Delete(stage); }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
         }
     }
 
@@ -116,7 +105,7 @@ public sealed partial class Store
             throw new InvalidDataException("Restore supports up to 50,000 saved, rated or pinned articles.");
     }
 
-    private static void Unpack(FileStream input, FileStream output, long deadline)
+    private static void Unpack(Stream input, Stream output, long deadline)
     {
         Require(input.Length is >= 18 and <= BackupLimit);
         // GZipStream can return EOF even for a missing trailer. Check ISIZE
@@ -163,13 +152,14 @@ public sealed partial class Store
         cmd.ExecuteNonQuery();
         cmd.CommandText = "PRAGMA user_version";
         var version = Convert.ToInt32(cmd.ExecuteScalar());
-        Require(version is 1 or 2);
+        Require(version is 1 or 2 or 3);
         using var reference = new SqliteConnection("Data Source=:memory:;Pooling=False");
         reference.Open();
         using var create = reference.CreateCommand();
         create.CommandText = BaseSchema;
         create.ExecuteNonQuery();
-        if (version == 2) CreateWorkspace(create);
+        if (version >= 2) CreateWorkspace(create);
+        if (version == 3) CreateHistory(create);
         Require(Schema(reference).SequenceEqual(Schema(source)));
         cmd.CommandText = "PRAGMA integrity_check(1)";
         Require(cmd.ExecuteScalar() is "ok");
@@ -186,7 +176,7 @@ public sealed partial class Store
         cmd.CommandText = """
             SELECT type,name,tbl_name,coalesce(sql,'') FROM sqlite_schema
             WHERE NOT (type='table' AND name IN ('sqlite_stat1','sqlite_stat4','sqlite_sequence'))
-            ORDER BY name LIMIT 32
+            ORDER BY name LIMIT 64
             """;
         using var reader = cmd.ExecuteReader();
         while (reader.Read())
@@ -194,9 +184,10 @@ public sealed partial class Store
                 reader.GetString(3).Replace("\r\n", "\n"));
     }
 
-    private static Preferences ReadPreferences(SqliteConnection source)
+    private static Preferences ReadPreferences(SqliteConnection source, SqliteTransaction? sourceTx = null)
     {
         using var cmd = source.CreateCommand();
+        cmd.Transaction = sourceTx;
         cmd.CommandText = "SELECT json FROM preferences WHERE id=1";
         var value = cmd.ExecuteScalar();
         if (value is null) return new();
@@ -210,6 +201,9 @@ public sealed partial class Store
         Require(settings.IntervalHours is 1 or 12 or 24 or 168 && settings.AlertThreshold is >= 0 and <= 100 &&
             settings.CooldownHours is 1 or 6 or 12 or 24 or 168 && settings.Updates is not null &&
             ValidTerms(settings.Muted) && ValidTerms(settings.WatchTerms) &&
+            settings.ScalePercent is 100 or 115 or 130 or 150 &&
+            settings.MuteExpiry is { Count: <= 2000 } && settings.MuteExpiry.Keys.All(k=>settings.Muted.Contains(k)) &&
+            NotebookEntry.Valid(settings.Notebook, Feeds.ValidUrl) &&
             !(settings.LastRun > tomorrow || settings.SnoozeUntil > tomorrow || settings.AlertsRead > tomorrow ||
               settings.Updates.Attempt > tomorrow || settings.Updates.Success > tomorrow));
         return settings;
@@ -218,10 +212,12 @@ public sealed partial class Store
             terms.All(term => term is { Length: > 0 and <= 120 } && term.Any(char.IsLetterOrDigit) && !term.Any(char.IsControl));
     }
 
-    private static void ImportTable(SqliteConnection source, SqliteCommand insert, string table, int limit, long deadline)
+    private static void ImportTable(SqliteConnection source, SqliteCommand insert, string table, int limit, long deadline,
+        SqliteTransaction? sourceTx = null)
     {
         // Table names are constants from RestoreBackup, never taken from the input.
         using var read = source.CreateCommand();
+        read.Transaction = sourceTx;
         read.CommandText = $"SELECT * FROM {table} NOT INDEXED";
         using var rows = read.ExecuteReader();
         var row = new object[rows.FieldCount];
@@ -251,6 +247,17 @@ public sealed partial class Store
 
         switch (table)
         {
+            case "rating_times":
+                Require(row[0] is long rid && rid > 0 && Time(1));
+                break;
+            case "revisions":
+                Require(row[0] is long sid && sid > 0 && Time(1) && Text(2,320) &&
+                    row[3] is byte[] { Length: <= 32768 } && Time(4) && Text(5,8192) &&
+                    row[6] is "Updated" or "Correction" or "Withdrawal" && Flag(7));
+                Require(Expand((byte[])row[3]).Length <= 2048);
+                var links = JsonSerializer.Deserialize<string[]>((string)row[5]);
+                Require(links is { Length: <= 16 } && links.All(Feeds.ValidUrl));
+                break;
             case "sources":
                 Require(Url(0) && Text(1, 80) && Text(2, 50) && Flag(3) &&
                     (row[4] is DBNull || row[4] is string tag && tag.Length <= 65536 && !tag.Any(char.IsControl)) &&

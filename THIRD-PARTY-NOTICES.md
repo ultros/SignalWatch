@@ -6,7 +6,8 @@ SignalWatch is published by Jesse Lee Shelley (GitHub @ultros). The [SignalWatch
 | --- | --- |
 | [.NET 10 and Windows Desktop](https://github.com/dotnet/runtime) | MIT, .NET Foundation and contributors. The installer includes the runtime license and third-party notices in the Licenses folder. |
 | [Microsoft.Data.Sqlite](https://github.com/dotnet/efcore) | [MIT](Licenses/Microsoft-Data-Sqlite-MIT.txt), .NET Foundation and contributors |
-| [SQLitePCLRaw](https://github.com/ericsink/SQLitePCL.raw) | [Apache License 2.0](Licenses/SQLitePCLRaw-Apache-2.0.txt), copyright 2014–2024 SourceGear, LLC |
+| [SQLitePCLRaw](https://github.com/ericsink/SQLitePCL.raw) | [Apache License 2.0](Licenses/SQLitePCLRaw-Apache-2.0.txt), copyright 2014–2025 SourceGear, LLC |
+| [SQLite3 Multiple Ciphers](https://utelle.github.io/SQLite3MultipleCiphers/) | [MIT](Licenses/SQLite3MC-MIT.txt), copyright 2019–2026 Ulrich Telle, and [NuGet bindings](Licenses/SQLite3MC-Bindings-MIT.txt), copyright 2023–2026 Ulrich Telle et al. |
 | [SQLite](https://www.sqlite.org/copyright.html) | Public domain |
 | [AngleSharp](https://github.com/AngleSharp/AngleSharp) | [MIT](Licenses/AngleSharp-MIT.txt), copyright 2013–2026 AngleSharp |
 | [Microsoft Edge WebView2 SDK](https://www.nuget.org/packages/Microsoft.Web.WebView2/) | Microsoft license. The installer includes the SDK license and notice from the NuGet package. The Evergreen Runtime is a separate Windows dependency. |

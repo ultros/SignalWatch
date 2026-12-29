@@ -14,22 +14,37 @@ internal sealed partial class Dashboard
         }
         var op = Read("op", 32);
         if (!_ready && op != "ready") return;
+        if (_sharing && op is not ("share" or "min" or "close" or "full" or "quit" or "max")) return;
         switch (op)
         {
             case "ready":
                 if (_ready) return;
                 _ready = true;
                 if (Opacity == 0) Hide();
+                SendProtection();
+                SendRegistration();
+                await CheckEditionAsync();
+                if (!_verify) _view.ZoomFactor = _config.ScalePercent / 100d;
                 Send(new { type = "workspace", library = _store.Workspace() });
                 await RefreshAsync();
                 SendUpdateState();
                 _clock.Start();
                 Tick();
 #if DEBUG
-                if (_verify) await VerifyAsync();
+                if (_verify && _soaking) await RunSoakAsync();
+                else if (_verify) await VerifyAsync();
 #endif
                 break;
             case "scan": await ScanAsync(); break;
+            case "share": SetSharing(!_sharing); break;
+            case "registration": await RegisterAsync(Read("action",32)); break;
+            case "storeStartup": await StoreStartupAsync(); break;
+            case "license": await CheckEditionAsync(); await RefreshAsync(); break;
+            case "preview": if (Plus) await PreviewAsync(data); break;
+            case "notebook": ChangeNotebook(data); break;
+            case "protection": await ProtectionAsync(Read("action",32)); break;
+            case "mutePreview": await MutePreviewAsync(Read("term",120)); break;
+            case "revisions": case "reviewChange": case "clearRatings": await HistoryCommandAsync(data,op); break;
             case "scanOne": await ScanAsync(Read("url")); break;
             case "snooze": Snooze(data.GetProperty("hours").GetInt32()); break;
             case "restore": await RestoreAsync(); break;
@@ -70,7 +85,15 @@ internal sealed partial class Dashboard
                 if (index >= 0 && !add) terms.RemoveAt(index);
                 else if (index < 0 && add) terms.Add(term);
                 else { Toast("Already in this list."); break; }
-                Persist(op == "mute" ? _config with { Muted = [.. terms] } : _config with { WatchTerms = [.. terms] });
+                if (terms.Count>2000) throw new ArgumentException("This list is full.");
+                var expiry = new Dictionary<string,DateTimeOffset>(_config.MuteExpiry, StringComparer.OrdinalIgnoreCase);
+                if (op=="mute")
+                {
+                    expiry.Remove(term);
+                    if (add && data.TryGetProperty("days",out var days) && days.GetInt32() is 1 or 7 or 30)
+                        expiry[term]=DateTimeOffset.UtcNow.AddDays(days.GetInt32());
+                }
+                Persist(op == "mute" ? _config with { Muted = [.. terms], MuteExpiry=expiry } : _config with { WatchTerms = [.. terms] });
                 Toast(op == "mute" ? (add ? "Muted alerts for " : "Restored alerts for ") + term :
                     (add ? "Watching " : "Stopped watching ") + term);
                 if (op == "watch") await RefreshAsync();
@@ -96,7 +119,7 @@ internal sealed partial class Dashboard
                 break;
             case "open":
                 var link = Read("url");
-                if (_report.Items.Any(i => i.Story.Url == link || i.Story.Profiles.Contains(link)) ||
+                if (NotebookEntry.ContainsUrl(_config.Notebook,link) || _report.Items.Any(i => i.Story.Url == link || i.Story.Profiles.Contains(link)) ||
                     _store.Notices().Any(n => n.Url == link) || _store.Sources().Any(s => s.Url == link))
                     Program.Open(link);
                 break;
@@ -144,6 +167,9 @@ internal sealed partial class Dashboard
                 break;
             case "backup":
             case "export":
+                if (op=="backup" && _store.IsEncrypted) { await ProtectionAsync("portable"); return; }
+                if (op=="backup" && MessageBox.Show(this,"This backup is unencrypted. Use Settings → Password backup to protect it. Continue with an unencrypted copy?",
+                    "Plaintext backup",MessageBoxButtons.YesNo, MessageBoxIcon.Warning,MessageBoxDefaultButton.Button2)!=DialogResult.Yes) return;
                 var rows = op == "export" ? ExportRows(data.GetProperty("rows")) : null;
                 using (var dialog = new SaveFileDialog
                 {
