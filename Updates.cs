@@ -46,7 +46,7 @@ internal sealed partial class Dashboard
 
     private async Task CheckUpdatesAsync(bool manual)
     {
-        if (_quitting) return;
+        if (_quitting || _restoring) return;
         if (_checking)
         {
             if (manual) SendUpdateState(show: true);
@@ -68,7 +68,7 @@ internal sealed partial class Dashboard
             }
             if (_quitting || token.IsCancellationRequested) return;
             var now = DateTimeOffset.UtcNow;
-            bool announce = !manual && _config.UpdateChecks && _config.Notifications &&
+            bool announce = !manual && _config.UpdateChecks && _config.Notifications && !Snoozed &&
                 latest > ReleaseCheck.Installed && latest != history.Announced;
             var result = history with
             {

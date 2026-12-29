@@ -9,31 +9,37 @@ internal sealed partial class Dashboard
     private Report _report = new([], []);
     private bool _scanning;
     private DateTimeOffset _retryAfter;
-    private int _version;
+    private int _version, _refreshCount, _failures;
+    private readonly Dictionary<(string Op, string Url), bool> _feedback = new();
+
+    private void DeferScan()
+    {
+        _retryAfter = Monitoring.NextRetry(DateTimeOffset.UtcNow, ++_failures);
+    }
 
     private void Tick()
     {
-        if (!_ready || _quitting) return;
+        if (!_ready || _quitting || _restoring) return;
         if (_activate.WaitOne(0)) RestoreWindow();
         var now = DateTimeOffset.UtcNow;
         if (!_verify) _ = CheckUpdatesIfDueAsync(now);
-        if (!_verify && !_scanning && now >= _retryAfter && Monitoring.Due(_config, now))
+        if (!_verify && !_scanning && Monitoring.Due(_config, now, _retryAfter == default ? null : _retryAfter))
             _ = ScanAsync();
     }
 
-    private async Task ScanAsync()
+    private async Task ScanAsync(string? only = null)
     {
-        if (_scanning || _quitting) return;
+        if (_scanning || _quitting || _restoring || !_ready) return;
         _scanning = true;
         var token = _shutdown.Token;
         var inserted = new HashSet<string>(StringComparer.Ordinal);
         int finished = 0, failed = 0;
         try
         {
-            var sources = _store.Sources().Where(s => s.Enabled).ToArray();
+            var sources = _store.Sources().Where(s => s.Enabled && (only == null || s.Url == only)).ToArray();
             if (sources.Length == 0)
             {
-                _retryAfter = DateTimeOffset.UtcNow.AddMinutes(5);
+                if (only == null) _retryAfter = DateTimeOffset.MaxValue;
                 Toast("Enable a source to start collecting stories.");
                 return;
             }
@@ -61,25 +67,44 @@ internal sealed partial class Dashboard
                 finally { slots.Release(); }
             }).ToList();
             var previewed = _report.Items.Count != 0;
-            while (pending.Count > 0)
+            try
             {
-                var next = await Task.WhenAny(pending);
-                pending.Remove(next);
-                var (error, fresh) = await next;
-                if (error != null) failed++;
-                foreach (var story in fresh) inserted.Add(story.Url);
-                finished++;
-                Progress();
-                if (!previewed && inserted.Count >= 10 && pending.Count > 0)
+                while (pending.Count > 0)
                 {
-                    previewed = true;
-                    await RefreshAsync();
+                    var next = await Task.WhenAny(pending);
+                    pending.Remove(next);
+                    var (error, fresh) = await next;
+                    if (error != null) failed++;
+                    foreach (var story in fresh) inserted.Add(story.Url);
+                    finished++;
+                    Progress();
+                    if (!previewed && inserted.Count >= 10 && pending.Count > 0)
+                    {
+                        previewed = true;
+                        await RefreshAsync();
+                    }
                 }
             }
-            var now = DateTimeOffset.UtcNow;
-            if (_config.LastRun is not { } previous || previous.UtcDateTime.Date < now.UtcDateTime.Date)
-                await Task.Run(_store.Maintain, token);
-            Persist(_config with { LastRun = now });
+            finally
+            {
+                // No worker may still hold a slot or write to SQLite when the scan ends.
+                await ((Task)Task.WhenAll(pending)).ConfigureAwait(ConfigureAwaitOptions.ContinueOnCapturedContext |
+                    ConfigureAwaitOptions.SuppressThrowing);
+            }
+            token.ThrowIfCancellationRequested();
+            if (only == null)
+            {
+                if (failed == sources.Length) DeferScan();
+                else
+                {
+                    var now = DateTimeOffset.UtcNow;
+                    if (_config.LastRun is not { } previous || previous.UtcDateTime.Date < now.UtcDateTime.Date)
+                        await Task.Run(_store.Maintain, token);
+                    Persist(_config with { LastRun = now });
+                    _failures = 0;
+                    _retryAfter = default;
+                }
+            }
             await RefreshAsync(inserted);
             var message = failed == sources.Length ? "No feeds responded. Check Sources for details."
                 : $"{inserted.Count} new stories from {finished - failed} feeds" + (failed > 0 ? $" · {failed} unavailable" : "");
@@ -88,18 +113,27 @@ internal sealed partial class Dashboard
         catch (OperationCanceledException) when (token.IsCancellationRequested) { }
         catch (Exception ex)
         {
-            _retryAfter = DateTimeOffset.UtcNow.AddMinutes(5);
+            if (only == null) DeferScan();
             Toast("Scan interrupted. " + ex.Message);
         }
         finally
         {
             _scanning = false;
-            Send(new { type = "progress", active = false, finished, failed, count = inserted.Count });
+            Send(new { type = "progress", active = false, finished, failed, count = inserted.Count,
+                retry = _retryAfter != default && _retryAfter != DateTimeOffset.MaxValue ? _retryAfter : (DateTimeOffset?)null });
         }
     }
 
     // Superseded analysis is discarded. A scan still checks for alerts against the latest settings.
     private async Task RefreshAsync(HashSet<string>? inserted = null)
+    {
+        if (_restoring) return;
+        _refreshCount++;
+        try { await RefreshCoreAsync(inserted); }
+        finally { if (--_refreshCount == 0) _feedback.Clear(); }
+    }
+
+    private async Task RefreshCoreAsync(HashSet<string>? inserted)
     {
         while (!_quitting)
         {
@@ -115,9 +149,11 @@ internal sealed partial class Dashboard
             _report = result;
             if (inserted != null)
             {
+                foreach (var ((op, url), value) in _feedback)
+                    if (op == "seen" && value) inserted.Remove(url);
                 var notices = Monitoring.SelectNotices(result, inserted, _store.Notices(), _config, DateTimeOffset.UtcNow).ToArray();
                 foreach (var notice in notices) _store.AddNotice(notice);
-                if (notices.Length > 0 && !_verify)
+                if (notices.Length > 0 && !_verify && !Snoozed)
                     Balloon(notices.Length == 1 ? notices[0].Topic : $"{notices.Length} urgent stories", notices[0].Title);
             }
             var snapshot = new
@@ -131,6 +167,10 @@ internal sealed partial class Dashboard
             if (generation == _version && !_quitting)
             {
                 Post(json);
+                // Reading and favoriting do not change ranking. Replay changes made
+                // during analysis so an older snapshot cannot undo the user's click.
+                foreach (var ((op, url), value) in _feedback)
+                    Send(new { type = "feedback", op, url, value });
                 SendConfig();
             }
             return;

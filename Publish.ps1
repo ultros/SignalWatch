@@ -51,7 +51,7 @@ if (Test-Path -LiteralPath $publish) {
     Remove-Item -LiteralPath $target -Recurse -Force
 }
 New-Item -ItemType Directory -Path $publish, $installer -Force | Out-Null
-dotnet publish $project -r win-x64 -c Release --self-contained true -o $publish -p:DebugType=None -p:DebugSymbols=false -p:SatelliteResourceLanguages=en -p:PublishDocumentationFiles=false -p:PublishReferencesDocumentationFiles=false
+dotnet publish $project -r win-x64 -c Release --self-contained true -o $publish -p:RestoreLockedMode=true -p:DebugType=None -p:DebugSymbols=false -p:SatelliteResourceLanguages=en -p:PublishDocumentationFiles=false -p:PublishReferencesDocumentationFiles=false
 if ($LASTEXITCODE -ne 0) { throw 'dotnet publish failed.' }
 foreach ($name in 'SignalWatch.exe', 'SignalWatch.dll', 'WebView2Loader.dll', 'e_sqlite3.dll', 'coreclr.dll') {
     if (!(Test-Path -LiteralPath (Join-Path $publish $name) -PathType Leaf)) { throw "Missing $name." }

@@ -11,6 +11,7 @@ internal sealed partial class Dashboard
         var log = Path.Combine(_folder, "check.log");
         File.WriteAllText(log, "Starting dashboard verification\n");
         void Log(string value) => File.AppendAllText(log, value + "\n");
+        VerifyInputBoundaries(Log);
         async Task<string> Js(string script) => await browser.ExecuteScriptAsync(script);
         async Task Check(string description, string assertion)
         {
@@ -40,6 +41,15 @@ internal sealed partial class Dashboard
         foreach (var source in Feeds.Defaults.Where(s=>!seeded.Contains(s.Url))) _store.SaveSource(source);
         if (!_report.Items.Any() || Environment.GetCommandLineArgs().Contains("--live"))
             await ScanAsync();
+        var archive = Path.Combine(_folder, "verify.sqlite.gz");
+        _store.Backup(archive);
+        var restored = new Store(Path.Combine(_folder, "restore-check.sqlite"), []);
+        var safety = restored.RestoreBackup(archive);
+        if (!File.Exists(safety) || !restored.Sources().SequenceEqual(_store.Sources()) ||
+            !restored.Stories().Select(s => (s.Url, s.Summary)).SequenceEqual(_store.Stories().Select(s => (s.Url, s.Summary))))
+            throw new Exception("Restored contents did not match verification database.");
+        File.Delete(safety);
+        Log("PASS dashboard database backup and restore to isolated copy");
         Log($"Stories {_report.Items.Count}, trends {_report.Trends.Count}, profiles {_report.Items.SelectMany(i=>i.Story.Profiles).Distinct().Count()}");
         foreach (var s in _store.Sources()) Log($"{s.Name} {s.Count} {s.Error}");
         await Task.Delay(200);
@@ -72,6 +82,18 @@ internal sealed partial class Dashboard
                 if (overflow != "[]") throw new Exception("Clipped controls at " + id);
                 await Js("navigate('trend')");
                 await Check("page header fits at " + id,"document.querySelector('header').scrollWidth<=innerWidth");
+                if (width is 960 or 1366)
+                {
+                    var clipped = await Js("""
+                        Object.keys(names).filter(k=>k!=='overview').flatMap(k=>{
+                          navigate(k);
+                          return [...document.querySelectorAll('header,footer,main,.panel,.panel-head,.report-layout,.controls,.setting')]
+                            .filter(n=>n.scrollWidth>n.clientWidth+2).map(n=>[k,n.className||n.tagName,n.scrollWidth-n.clientWidth]);
+                        })
+                        """);
+                    Log("Layout pages "+id+" "+clipped);
+                    if (clipped != "[]") throw new Exception("Clipped page at " + id);
+                }
                 await Js("navigate('overview')");
             }
             Size = new Size(960,580);
@@ -86,6 +108,7 @@ internal sealed partial class Dashboard
             SetMode(1);
             await Shot("maximized");
             Log("Errors: "+await Js("issues"));
+            await Check("layout without dashboard errors", "issues.length===0");
             Quit();
             return;
         }
@@ -211,8 +234,48 @@ internal sealed partial class Dashboard
         await Shot("social");
         await Js("state.seo='answers';navigate('seo')");
         await Shot("answers");
+        if (_report.Trends.Any())
+        {
+            await Js("state.seo='keywords';navigate('seo');$('.evidence-button').click()");
+            await Check("keyword evidence includes linked stories", "popup.open && !!$('.evidence-story')");
+            await Shot("evidence");
+            await Js("closeDialog();state.seoTopic=data.result.trends[0].name;render()");
+            await Check("topic pair totals use only matching stories", """
+              (() => {
+                const {list,profiles}=topicEvidence(state.seoTopic);
+                return list.length>0 && list.every(t=>t.items.every(i=>has(i.terms,state.seoTopic)&&has(i.terms,t.name))
+                  && t.items.length===data.week.filter(i=>has(i.terms,state.seoTopic)&&has(i.terms,t.name)).length)
+                  && [...profiles.values()].every(p=>p.items.every(i=>i.story.profiles.includes(p.url)&&has(i.terms,state.seoTopic)));
+              })()
+              """);
+            await Js("state.seoTopic='';state.seo='social';render()");
+            if (await Js("!!$('.evidence-button')") == "true")
+            {
+                await Js("$('.evidence-button').click()");
+                await Check("profile evidence", "popup.open && !!$('.evidence-story') && popup.innerText.includes('https://')");
+                await Js("closeDialog()");
+            }
+        }
         await Js("reportOptions.kind='hardware';navigate('reports')");
         await Shot("hardware-report");
+        await Js("""
+            reportOptions.kind='custom';navigate('reports');editReportRow(0);
+            ['Privacy wearables','Sample source · Review complete','Up to €12M','Illustrative ceiling'].forEach((v,i)=>popup.querySelectorAll('input')[i].value=v);
+            popup.querySelector('.primary').click();
+            """);
+        await Check("custom report review and PNG", """
+            reportDraft.rows.length===1 && reportDraft.rows[0].reviewed &&
+            reportDraft.rows[0].metric==='Up to €12M' && !$('.report-layout .primary').disabled &&
+            $('.poster').toDataURL('image/png').startsWith('data:image/png;base64,iVBOR')
+            """);
+        var preview = await Js("$('.poster').toDataURL('image/png').split(',')[1]");
+        var pngBytes = Convert.FromBase64String(System.Text.Json.JsonSerializer.Deserialize<string>(preview)!);
+        var exportPath = Path.Combine(_folder, "custom-ranking.png");
+        Program.WriteExport(exportPath, output => output.Write(pngBytes));
+        using (var exported = Image.FromFile(exportPath))
+            if (exported.Width != 1700 || exported.Height != 976) throw new Exception("Unexpected report size.");
+        Log("PASS exported custom PNG decodes at 1700 x 976");
+        await Js("reportDraft.rows=[];reportOptions.kind='topics';navigate('reports')");
         if (_report.Items.Any())
         {
             await Js("reportOptions.kind='news';reportOptions.range='0';navigate('reports')");
@@ -236,14 +299,30 @@ internal sealed partial class Dashboard
         await Check("mute persisted", "data.config.muted.includes('Example mute')");
         await Js("send('mute',{term:'Example mute',add:false})");
         await Check("mute cleared", "!data.config.muted.includes('Example mute')");
+        await Js("send('snooze',{hours:1})");
+        await Check("snooze while collecting", "Date.parse(data.config.snoozeUntil)>Date.now() && $('#snooze-state')?.dataset.paused==='true'");
+        await Js("send('snooze',{hours:0})");
+        await Check("resume notifications", "data.config.snoozeUntil===null && $('#snooze-state')?.dataset.paused==='false'");
         await Js("navigate('settings');settings({intervalHours:168})");
         await Check("weekly setting", "data.config.intervalHours===168");
         await Js("settings({intervalHours:1})");
         await Check("hourly setting", "data.config.intervalHours===1");
+        await Js("settings({intervalHours:12});settings({updateChecks:false})");
+        await Check("rapid preferences merge","data.config.intervalHours===12 && data.config.updateChecks===false");
+        await Js("settings({intervalHours:24});settings({updateChecks:true})");
+        await Check("daily interval","data.config.intervalHours===24 && data.config.updateChecks===true");
+        await Js("settings({intervalHours:1})");
+        await Check("hourly restored","data.config.intervalHours===1");
         if (_report.Items.Any())
         {
             await Js("navigate('feed');window.testUrl=data.result.items[0].story.url;send('save',{url:testUrl,value:1})");
             await Check("bookmark", "data.byUrl.get(testUrl).story.saved");
+            await Js("send('seen',{url:testUrl,value:0})");
+            await Check("mark as unread", "!data.byUrl.get(testUrl).story.seen");
+            await Js("window.testLine=$('.story');showStory(testUrl)");
+            await Check("read keeps current view", "data.byUrl.get(testUrl).story.seen && testLine=== $('.story') && testLine.classList.contains('seen')");
+            await Js("closeDialog();navigate('feed',{view:'unread'})");
+            await Check("unread filter excludes read story", "![...document.querySelectorAll('.story')].some(n=>n.storyUrl===testUrl)");
             await Js("send('vote',{url:testUrl,value:1})");
             await Check("vote", "data.byUrl.get(testUrl).story.vote===1");
             await Js("send('save',{url:testUrl,value:0});send('vote',{url:testUrl,value:0})");
@@ -275,6 +354,30 @@ internal sealed partial class Dashboard
         if (browser.Source!=original || blocked!="true") throw new InvalidOperationException("Isolation check failed");
         Log("Done");
         Quit();
+    }
+
+    private void VerifyInputBoundaries(Action<string> log)
+    {
+        static void Reject(Action action)
+        {
+            try { action(); }
+            catch (ArgumentException) { return; }
+            throw new Exception("Unexpected input was accepted.");
+        }
+        Reject(() => ApplyPreferences(_config, System.Text.Json.JsonSerializer.SerializeToElement(new { lastRun = "2099" })));
+        Reject(() => ApplyPreferences(_config, System.Text.Json.JsonSerializer.SerializeToElement(new { intervalHours = 0 })));
+        Reject(() => ExportRows(System.Text.Json.JsonSerializer.SerializeToElement(new[] { new[] { "name" }, new[] { "a","b" } })));
+        Reject(() => ExportRows(System.Text.Json.JsonSerializer.SerializeToElement(new[] { new string?[] { null } })));
+        log("PASS protected preferences and invalid CSV rows refused");
+        var csv = Path.Combine(_folder, "export-check.csv");
+        Program.SaveCsv(csv, [["\ufeff=1", " \t+2", "＠sample", "a,\"b\"\ntext"]]);
+        var lines = File.ReadAllLines(csv);
+        if (lines.Length != 1 || lines[0] != "\"'\ufeff=1\",\"'  +2\",\"'＠sample\",\"a,\"\"b\"\" text\"")
+            throw new Exception("Unexpected spreadsheet export.");
+        try { Program.WriteExport(csv, _ => throw new IOException("Interrupted write")); }
+        catch (IOException) { }
+        if (!lines.SequenceEqual(File.ReadAllLines(csv))) throw new Exception("Incomplete export replaced a good file.");
+        log("PASS spreadsheet escaping and interrupted export recovery");
     }
 }
 #endif

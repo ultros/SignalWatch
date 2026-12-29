@@ -74,6 +74,24 @@ internal sealed partial class Dashboard : Form
             catch (Exception e) { Toast(e.Message); }
         };
         menu.Items.Add(_pause);
+        var snooze = new ToolStripMenuItem();
+        menu.Items.Add(snooze);
+        menu.Opening += (_, e) =>
+        {
+            e.Cancel = _restoring;
+            snooze.Enabled = _config.Notifications;
+            snooze.Text = Snoozed ? "Resume notifications" : "Snooze notifications for 1 hour";
+        };
+        snooze.Click += (_, _) =>
+        {
+            try { Snooze(Snoozed ? 0 : 1); }
+            catch (Exception e) { Toast(e.Message); }
+        };
+        menu.Items.Add("Alert history and mutes", null, (_, _) =>
+        {
+            RestoreWindow();
+            if (_ready) Send(new { type = "route", page = "alerts" });
+        });
         menu.Items.Add("Check for updates…", null, async (_, _) =>
         {
             RestoreWindow();
@@ -128,10 +146,12 @@ internal sealed partial class Dashboard : Form
         };
         web.WebMessageReceived += async (_, e) =>
         {
-            if (e.Source != Origin + "index.html" || _quitting) return;
+            if (e.Source != Origin + "index.html" || web.Source != e.Source || _quitting || _restoring) return;
             try
             {
-                using var doc = JsonDocument.Parse(e.WebMessageAsJson);
+                string message = e.WebMessageAsJson;
+                if (message.Length > 48 * 1024 * 1024) throw new InvalidDataException("Reduce the export size using filters.");
+                using var doc = JsonDocument.Parse(message, new JsonDocumentOptions { MaxDepth = 8, AllowDuplicateProperties = false });
                 await ReceiveAsync(doc.RootElement);
             }
             catch (Exception ex)
@@ -246,7 +266,7 @@ internal sealed partial class Dashboard : Form
 
     private void RestoreWindow()
     {
-        if (_quitting) return;
+        if (_quitting || _restoring) return;
         Opacity = 1;
         ShowInTaskbar = true;
         if (!Visible) Show();
@@ -262,9 +282,10 @@ internal sealed partial class Dashboard : Form
         _tray.ShowBalloonTip(9000, "SignalWatch · " + title, body, ToolTipIcon.Warning);
     }
 
-    private void Quit() { _quitting = true; Close(); }
+    private void Quit() { if (!_restoring) { _quitting = true; Close(); } }
     protected override void OnFormClosing(FormClosingEventArgs e)
     {
+        if (_restoring && e.CloseReason == CloseReason.UserClosing) { e.Cancel = true; return; }
         if (e.CloseReason == CloseReason.UserClosing && !_quitting && _config.CloseToTray)
         {
             e.Cancel = true;
@@ -300,12 +321,24 @@ internal sealed partial class Dashboard : Form
     private void Toast(string message) => Send(new { type = "toast", message });
     private void Persist(Preferences settings)
     {
+        if (_restoring || _quitting) return;
         if (settings.AutoStart != _config.AutoStart && !_verify) Program.SetStartup(settings.AutoStart);
-        _store.SaveSettings(settings);
+        try { _store.SaveSettings(settings); }
+        catch
+        {
+            if (settings.AutoStart != _config.AutoStart && !_verify) Program.SetStartup(_config.AutoStart);
+            throw;
+        }
         _config = settings;
         TopMost = settings.Topmost && !_verify;
         _pause.Checked = !settings.Automatic;
-        _retryAfter = default;
         SendConfig();
+    }
+
+    private bool Snoozed => _config.SnoozeUntil > DateTimeOffset.UtcNow;
+    private void Snooze(int hours)
+    {
+        if (hours is not (0 or 1 or 4 or 24)) throw new ArgumentException("Choose a valid snooze duration.");
+        Persist(_config with { SnoozeUntil = hours == 0 ? null : DateTimeOffset.UtcNow.AddHours(hours) });
     }
 }

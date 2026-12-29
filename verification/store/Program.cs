@@ -20,7 +20,7 @@ static void Reject(Action action, string name)
     throw new Exception("Expected rejection: " + name);
 }
 
-var folder = Directory.CreateTempSubdirectory("signalwatch-store-");
+var folder = Directory.CreateTempSubdirectory("signalwatch-store-é#%;-");
 try
 {
     var dbPath = Path.Combine(folder.FullName, "archive;1.sqlite");
@@ -115,6 +115,8 @@ try
             """;
         cmd.ExecuteNonQuery();
     }
+    var oldArchive = Path.Combine(folder.FullName, "legacy.sqlite.gz");
+    store.Backup(oldArchive);
     store = new Store(dbPath, [source, second]);
     Check(store.Workspace() is { Categories.Length: 0, StarredTerms.Length: 0 }
         && store.Stories().Count == 253 && store.Stories().Single(s => s.Url == item.Url).Saved
@@ -168,6 +170,12 @@ try
 
     var archive = Path.Combine(folder.FullName, "backups", "snapshot.sqlite.gz");
     store.Backup(archive);
+    foreach (string suffix in new[] { "", "-wal", "-shm", "-journal" })
+    {
+        try { store.Backup(dbPath + suffix); throw new Exception("Expected backup path rejection."); }
+        catch (IOException) { }
+    }
+    Check(store.Stories().Count == 253, "backup protects the live database and sidecars");
     store.DeleteCategory(tech);
     Check(store.Workspace().Categories.Single().Id == extra && store.Workspace().StarredTerms.Single() == term
         && store.Stories().Any(s => s.Url == bookmark.Url && s.Saved),
@@ -185,6 +193,108 @@ try
         "gzip backup includes WAL, remains independently readable and consistent");
     Check(restored.Workspace().Categories.Single(c => c.Id == tech).Included.Single() == bookmark.Url
         && restored.Workspace().StarredTerms.Single() == term, "backup includes workspace and favorite terms");
+    store.SaveSettings(preferences with { AutoStart = true, IntervalHours = 24 });
+    var safety = store.RestoreBackup(archive);
+    Check(File.Exists(safety) && Path.GetDirectoryName(safety) == folder.FullName
+        && store.Settings() is { AutoStart: true, IntervalHours: 12 }
+        && store.Workspace().Categories.Single(c => c.Id == tech).Included.Single() == bookmark.Url
+        && store.Workspace().StarredTerms.Single() == term && store.Stories().Single(s => s.Url == item.Url).Saved
+        && store.Notices().Single() == alert && store.Sources().Single() == checkedSource,
+        "restore includes WAL, workspace and settings, retaining Windows sign-in preference");
+    store.RestoreBackup(safety);
+    Check(store.Settings().IntervalHours == 24 && store.Workspace().Categories.Single().Id == extra &&
+        !store.Stories().Single(s => s.Url == item.Url).Saved, "automatic backup restores exact pre-restore state");
+    store.RestoreBackup(oldArchive);
+    Check(store.Settings().IntervalHours == 12 && store.Stories().Count == 253 &&
+        store.Workspace() is { Categories.Length: 0, StarredTerms.Length: 0 } &&
+        store.SaveCategory(0, "New", 1) > 0, "legacy v1 snapshot restores to a writable v2 workspace");
+
+    var safetyCount = Directory.GetFiles(folder.FullName, "SignalWatch-before-restore-*.sqlite.gz").Length;
+    var candidate = Path.Combine(folder.FullName, "candidate.gz");
+    var scratch = Path.Combine(folder.FullName, "candidate.sqlite");
+    void RejectArchive(byte[] bytes, string reason)
+    {
+        File.WriteAllBytes(candidate, bytes);
+        try
+        {
+            store.RestoreBackup(candidate);
+            throw new Exception("Expected restore rejection: " + reason);
+        }
+        catch (InvalidDataException)
+        {
+            Check(store.Workspace().Categories.Single().Name == "New" &&
+                store.Sources().Single() == checkedSource && store.Stories().Count == 253 &&
+                store.Notices().Single() == alert && store.Settings() is { IntervalHours: 12, AutoStart: true } &&
+                Directory.GetFiles(folder.FullName, "SignalWatch-before-restore-*.sqlite.gz").Length == safetyCount &&
+                Directory.GetFiles(folder.FullName, ".restore-*").Length == 0,
+                "restore rejects " + reason + " without changing library");
+        }
+    }
+    void RejectEdit(string sql, string reason)
+    {
+        using (var input = File.OpenRead(archive))
+        using (var gzip = new GZipStream(input, CompressionMode.Decompress))
+        using (var output = File.Create(scratch))
+            gzip.CopyTo(output);
+        using (var db = new SqliteConnection(new SqliteConnectionStringBuilder
+               { DataSource = scratch, Pooling = false, ForeignKeys = false }.ToString()))
+        {
+            db.Open();
+            using var cmd = db.CreateCommand();
+            cmd.CommandText = sql;
+            cmd.ExecuteNonQuery();
+        }
+        using var buffer = new MemoryStream();
+        using (var gzip = new GZipStream(buffer, CompressionMode.Compress, leaveOpen: true))
+        using (var input = File.OpenRead(scratch))
+            input.CopyTo(gzip);
+        RejectArchive(buffer.ToArray(), reason);
+    }
+    var bytes = File.ReadAllBytes(archive);
+    RejectArchive([], "an empty file");
+    RejectArchive(bytes[..^1], "truncated gzip trailer");
+    RejectArchive(bytes[..(bytes.Length / 2)], "partial gzip body");
+    bytes[^8] ^= 1;
+    RejectArchive(bytes, "bad gzip checksum");
+    Array.Fill<byte>(bytes, 0xff, bytes.Length - 4, 4);
+    RejectArchive(bytes, "oversized declared output");
+    RejectEdit("PRAGMA user_version=3", "future schema");
+    RejectEdit("CREATE TRIGGER unknown AFTER INSERT ON stories BEGIN SELECT 1; END", "unexpected trigger");
+    RejectEdit("DROP INDEX stories_newest", "missing index");
+    RejectEdit("UPDATE workspace_stories SET story_id=story_id+2000000", "broken foreign key");
+    RejectEdit("UPDATE workspace_categories SET name_key='F' WHERE id=1", "inconsistent name keys");
+    RejectEdit("UPDATE sources SET url='file:///bad'", "non-HTTPS source");
+    RejectEdit("UPDATE sources SET checked_at=3155378975999999999", "future timestamp that would suppress scanning");
+    RejectEdit(@"UPDATE stories SET profiles='[""javascript:void(0)""]'", "unsafe profile URL");
+    RejectEdit("UPDATE notices SET time=-1", "invalid UTC ticks");
+    RejectEdit("UPDATE stories SET saved=3", "invalid flags");
+    RejectEdit("UPDATE stories SET profiles=zeroblob(1100000) WHERE id=1", "oversized SQLite row");
+    RejectEdit("""
+        WITH RECURSIVE labels(n) AS (VALUES(10000) UNION ALL SELECT n+1 FROM labels WHERE n<11999)
+        INSERT INTO workspace_categories(name,name_key,color) SELECT 'X'||n,'X'||n,0 FROM labels
+        """, "too many categories");
+    RejectEdit("UPDATE stories SET summary_br=x'00'", "damaged Brotli data");
+    using var compressed = new MemoryStream();
+    using (var br = new BrotliStream(compressed, CompressionMode.Compress, leaveOpen: true))
+        br.Write(new byte[65536]);
+    RejectEdit($"UPDATE stories SET summary_br=x'{Convert.ToHexString(compressed.ToArray())}'", "expansion beyond summary budget");
+    RejectEdit("UPDATE preferences SET json='{'", "broken settings JSON");
+    RejectEdit("UPDATE preferences SET json=x'7B7D'", "incorrect preferences storage type");
+    RejectEdit(@"UPDATE preferences SET json='{""Automatic"":true,""Automatic"":false}'", "duplicate settings");
+    RejectEdit(@"UPDATE preferences SET json='{""WatchTerms"":null}'", "missing watch list");
+    RejectEdit(@"UPDATE preferences SET json='{""IntervalHours"":-1}'", "invalid interval");
+    RejectEdit(@"UPDATE preferences SET json='{""LastRun"":""9999-12-31T23:59:59Z""}'", "unusable scheduling date");
+    var empty = new Store(Path.Combine(folder.FullName, "empty.sqlite"), []);
+    empty.Backup(candidate);
+    var lastGood = store.RestoreBackup(candidate);
+    Check(store.Stories().Count == 0 && store.Sources().Count == 0 && store.Settings() is { IntervalHours: 1, AutoStart: true },
+        "newly initialized archive without saved preferences restores with defaults");
+    store.RestoreBackup(lastGood);
+    store = new Store(dbPath, []);
+    Check(store.Stories().Count == 253 && store.Workspace().Categories.Single().Name == "New" &&
+        Directory.GetFiles(folder.FullName, ".restore-*").Length == 0 &&
+        Directory.GetFiles(folder.FullName, ".backup-*").Length == 0,
+        "restored data survives reopen and staging files are removed");
 }
 finally
 {

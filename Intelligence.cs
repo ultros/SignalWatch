@@ -52,8 +52,30 @@ public static partial class Intelligence
         }
     }
 
-    private sealed record Entry(Story Story, TimeSpan Age, string[] Headline, string[] Topics,
+    private sealed record Entry(Story Story, TimeSpan Age, string[] Headline, string HeadlineKey, string[] Topics,
         bool TitleMatch, string? Watch, List<string> Terms);
+
+    // This lookup is initialized after the catalog, independent of partial class ordering.
+    private static class TopicFields
+    {
+        internal static readonly Dictionary<string, Topic> ByTopic = Catalog.ToDictionary(t => t.Name, IgnoreCase);
+    }
+
+    internal static string? FieldOf(string topic) => TopicFields.ByTopic.GetValueOrDefault(topic)?.Group;
+
+    internal static string HeadlineKey(string title, string publisher, string[]? words = null)
+    {
+        // A syndicated headline often differs only by a trailing publisher credit.
+        var text = title.Trim();
+        publisher = publisher.Trim();
+        if (publisher.Length > 0 && text.EndsWith(publisher, StringComparison.OrdinalIgnoreCase))
+        {
+            var prefix = text[..^publisher.Length].TrimEnd();
+            if (prefix.Length > 1 && prefix[^1] is '|' or '-' or '–' or '—')
+                return string.Join(' ', Words(prefix[..^1]));
+        }
+        return string.Join(' ', words ?? Words(text));
+    }
 
     internal static bool MatchesPhrase(Story story, IEnumerable<string> phrases)
     {
@@ -77,7 +99,7 @@ public static partial class Intelligence
         foreach (var term in watchTerms)
         {
             if (string.IsNullOrWhiteSpace(term) || !watched.Add(term.Trim())) continue;
-            if (!Catalog.Any(t => IgnoreCase.Equals(term.Trim(), t.Name)))
+            if (FieldOf(term.Trim()) == null)
                 index.Add(term, term.Trim());
         }
 
@@ -90,6 +112,20 @@ public static partial class Intelligence
             var titleMatch = matches.Count != 0;
             index.Find(Words(story.Summary), matches);
 
+            // A user can watch a publisher or a whole field from its context menu.
+            // Neither label is necessarily repeated in the article text.
+            if (watched.Count != 0)
+            {
+                void IncludeWatch(string? label)
+                {
+                    if (label == null || !watched.TryGetValue(label, out var name) || matches.Contains(name, IgnoreCase)) return;
+                    // A field and catalog topic can share a name. Keep its filter key consistent.
+                    matches.Add(TopicFields.ByTopic.GetValueOrDefault(name)?.Name ?? name);
+                }
+                for (int i = matches.Count - 1; i >= 0; i--) IncludeWatch(FieldOf(matches[i]));
+                IncludeWatch(story.Publisher.Trim());
+            }
+
             // Keep title matches first, unless a user-selected term is present.
             string? watch = matches.Find(watched.Contains);
             if (watch != null)
@@ -97,16 +133,31 @@ public static partial class Intelligence
                 matches.Remove(watch);
                 matches.Insert(0, watch);
             }
-            entries.Add(new(story, now - story.Published, words, [.. matches], titleMatch, watch, matches));
+            entries.Add(new(story, now - story.Published, words, HeadlineKey(story.Title, story.Publisher, words),
+                [.. matches], titleMatch, watch, matches));
         }
 
         var trends = FindTrends(entries, watched);
         var learning = new Feedback(entries);
         var ranked = entries.Select(e => Rank(e, trends, learning))
-            .OrderByDescending(r => r.Score).ThenByDescending(r => r.Story.Published)
+            .OrderByDescending(r => r.Score).ThenByDescending(r => r.Story.Vote).ThenByDescending(r => r.Story.Published)
             .ThenBy(r => r.Story.Url, StringComparer.Ordinal).ToArray();
         return new(ranked, trends.Values.OrderByDescending(t => t.Score).ThenByDescending(t => t.Recent)
             .ThenBy(t => t.Name, IgnoreCase).ToArray());
+    }
+
+    // Most candidate phrases occur only once. Allocate a set only on the second distinct value.
+    private struct DistinctValues
+    {
+        private string? _first;
+        private HashSet<string>? _rest;
+        public readonly int Count => _first == null ? 0 : 1 + (_rest?.Count ?? 0);
+        public void Add(string value)
+        {
+            if (value.Length == 0) return;
+            if (_first == null) _first = value;
+            else if (!IgnoreCase.Equals(value, _first)) (_rest ??= new(IgnoreCase)).Add(value);
+        }
     }
 
     private sealed class Counts(string name)
@@ -114,29 +165,32 @@ public static partial class Intelligence
         public string Name { get; } = name;
         public int Recent { get; private set; }
         public int Previous { get; private set; }
-        public bool Diverse => _publishers.Count > 1 && _differentHeadlines;
-        private readonly HashSet<string> _publishers = new(IgnoreCase);
-        private string[]? _firstTitle;
-        private bool _differentHeadlines;
+        public bool Diverse => _publishers.Count > 1 && _recentHeadlines.Count > 1;
+        private DistinctValues _publishers, _recentHeadlines, _priorHeadlines;
 
         public void Count(Entry entry)
         {
             if (entry.Age < TimeSpan.Zero || entry.Age >= Week + Week) return;
-            if (entry.Age >= Week) { Previous++; return; }
+            if (entry.Age >= Week)
+            {
+                Previous++;
+                _priorHeadlines.Add(entry.HeadlineKey);
+                return;
+            }
             Recent++;
-            var publisher = entry.Story.Publisher.Trim();
-            if (publisher.Length > 0) _publishers.Add(publisher);
-            _firstTitle ??= entry.Headline;
-            if (!_differentHeadlines && !_firstTitle.SequenceEqual(entry.Headline, IgnoreCase)) _differentHeadlines = true;
+            _publishers.Add(entry.Story.Publisher.Trim());
+            _recentHeadlines.Add(entry.HeadlineKey);
         }
 
         public Trend ToTrend()
         {
-            // Gains from a single publisher or identical syndicated headlines
-            // alone don't qualify as an emerging topic. Smooth small counts.
-            bool emerging = Diverse && Recent >= Previous + 2 && Recent >= 1.5 * Previous;
-            double growth = Math.Log2((Recent + 1d) / (Previous + 1d));
-            double score = 8 * Math.Log2(1 + Recent) + 5 * Math.Min(5, _publishers.Count)
+            // Display raw story counts, but require growth in distinct coverage too.
+            // A few often-reposted headlines cannot manufacture a surge.
+            static bool Growing(int recent, int prior) => recent >= prior + 2 && recent >= 1.5 * prior;
+            int distinct = _recentHeadlines.Count, prior = _priorHeadlines.Count;
+            bool emerging = Diverse && Growing(Recent, Previous) && Growing(distinct, prior);
+            double growth = Math.Log2((distinct + 1d) / (prior + 1d));
+            double score = 8 * Math.Log2(1 + distinct) + 5 * Math.Min(5, Math.Min(_publishers.Count, distinct))
                            + 10 * Math.Clamp(growth, -2, 3) + (emerging ? 12 : 0);
             return new(Name, Recent, Previous, _publishers.Count, Math.Clamp((int)Math.Round(score), 1, 100), emerging);
         }
@@ -158,13 +212,18 @@ public static partial class Intelligence
     private static bool IsKeyword(string word) =>
         word.Length is >= 2 and <= 32 && word.Any(char.IsLetter) && !StopWords.Contains(word);
 
-    private static IEnumerable<string> Candidates(string[] words)
+    private static bool DistinctiveName(string word) =>
+        word.Length >= 4 && IsKeyword(word) &&
+        (word.Any(char.IsDigit) || (word.Skip(1).Any(char.IsUpper) && word.Any(char.IsLower)));
+
+    private static IEnumerable<string> Candidates(string[] words, HashSet<string> names)
     {
         int run = 0;
         // Bound the possible vocabulary per headline, including malformed feeds.
         for (int i = 0; i < Math.Min(words.Length, MaxDiscoveryWords); i++)
         {
             run = IsKeyword(words[i]) ? run + 1 : 0;
+            if (names.Contains(words[i])) yield return words[i];
             if (run >= 2) yield return string.Join(" ", words, i - 1, 2);
             if (run >= 3) yield return string.Join(" ", words, i - 2, 3);
         }
@@ -176,6 +235,11 @@ public static partial class Intelligence
         var labels = new HashSet<string>(Catalog.SelectMany(t => t.Keywords)
             .Select(k => string.Join(' ', Words(k))), IgnoreCase);
         foreach (var term in watched) labels.Add(string.Join(' ', Words(term)));
+        // Product names with internal capitals or digits can emerge on their own.
+        // Use the same spelling-insensitive key for both weeks when counting.
+        var names = entries.Where(e => e.Age >= TimeSpan.Zero && e.Age < Week)
+            .SelectMany(e => e.Headline.Take(MaxDiscoveryWords)).Where(DistinctiveName)
+            .ToHashSet(IgnoreCase);
         var topics = new Dictionary<string, Counts>(IgnoreCase);
         var phrases = new Dictionary<string, Counts>(IgnoreCase);
         foreach (var entry in entries)
@@ -186,7 +250,7 @@ public static partial class Intelligence
                 if (!topics.TryGetValue(topic, out var stat)) topics[topic] = stat = new(topic);
                 stat.Count(entry);
             }
-            foreach (var phrase in Candidates(entry.Headline).Distinct(IgnoreCase))
+            foreach (var phrase in Candidates(entry.Headline, names).Distinct(IgnoreCase))
             {
                 if (labels.Contains(phrase)) continue;
                 if (!phrases.TryGetValue(phrase, out var stat)) phrases[phrase] = stat = new(phrase);
@@ -202,8 +266,10 @@ public static partial class Intelligence
         {
             int start = longer.Name.IndexOf(' ');
             int end = longer.Name.LastIndexOf(' ');
-            if (start == end) continue;
-            foreach (var part in new[] { longer.Name[..end], longer.Name[(start + 1)..] })
+            if (start < 0) continue;
+            IEnumerable<string> parts = longer.Name.Split(' ');
+            if (start != end) parts = parts.Append(longer.Name[..end]).Append(longer.Name[(start + 1)..]);
+            foreach (var part in parts)
                 if (phrases.TryGetValue(part, out var sub) && sub.Recent == longer.Recent && sub.Previous == longer.Previous)
                     skip.Add(part);
         }
@@ -261,7 +327,9 @@ public static partial class Intelligence
     private static readonly string[] CriticalHeadlines =
     [
         "actively exploited", "active exploitation", "exploited in the wild", "emergency patch",
-        "urgent security update", "critical zero day", "critical vulnerability", "critical vulnerabilities",
+        "urgent security update", "emergency security patch", "emergency security update",
+        "critical zero day", "critical vulnerability", "critical vulnerabilities",
+        "critical security vulnerability", "critical security vulnerabilities",
         "critical security flaw", "critical security update", "emergency directive", "major data breach",
         "massive data breach", "nationwide outage", "widespread outage", "widespread blackouts",
         "declares emergency", "declares national emergency", "declares state of emergency",
@@ -275,7 +343,8 @@ public static partial class Intelligence
     [
         "no", "not", "false", "denies", "denied", "debunked", "resolved", "restored", "ends",
         "ended", "lifts", "lifted", "declines", "avoids", "avoided", "exercise", "simulation",
-        "drill", "recap", "last year", "anniversary", "lessons", "retrospective"
+        "drill", "recap", "last year", "anniversary", "lessons", "retrospective",
+        "averted", "cancelled", "canceled", "wasn t", "isn t", "hasn t", "didn t", "won t", "never"
     ];
 
     private static readonly string[] IncidentWords =
@@ -343,7 +412,9 @@ public static partial class Intelligence
         }
         if (story.Vote != 0)
         {
-            score += 20 * Math.Sign(story.Vote);
+            // Apply the direct adjustment to the score the reader would see.
+            // An urgent, watched article may already exceed the display ceiling.
+            score = Math.Clamp(score, 0, 100) + 20 * Math.Sign(story.Vote);
             reasons.Add(story.Vote > 0 ? "You rated this higher" : "You rated this lower");
         }
         if (current) reasons.Add("Published within 24 hours");

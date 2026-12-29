@@ -16,7 +16,7 @@ internal sealed partial class Dashboard
         {
             ["index.html"] = "text/html", ["dashboard.css"] = "text/css",
             ["locations.js"] = "text/javascript", ["ui.js"] = "text/javascript",
-            ["charts.js"] = "text/javascript", ["pages.js"] = "text/javascript",
+            ["charts.js"] = "text/javascript", ["pages.js"] = "text/javascript", ["seo.js"] = "text/javascript",
             ["app.js"] = "text/javascript", ["earth.json"] = "application/json",
             ["relief.bin"] = "application/octet-stream", ["map.js"] = "text/javascript",
             ["console.js"] = "text/javascript", ["console.css"] = "text/css",

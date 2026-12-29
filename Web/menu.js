@@ -89,7 +89,7 @@ function handleMenu({command,text}){
   case 'source':addSource();break;
   case 'library':navigate('library');break;
   case 'category':editCategory();break;
-  case 'backup':send('backup');break;
+  case 'backup':case 'restore':send(command);break;
   case 'export':
    exportStories(state.page==='library'?workspaceItems():['feed','saved','hardware'].includes(state.page)?filtered(state.filters):
     state.page==='overview'?filtered({view:state.tab}):data.result.items);break;

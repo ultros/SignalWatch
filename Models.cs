@@ -25,6 +25,7 @@ public record Preferences
     public bool UpdateChecks { get; init; } = true;
     public UpdateHistory Updates { get; init; } = new();
     public bool Notifications { get; init; } = true;
+    public DateTimeOffset? SnoozeUntil { get; init; }
     public int AlertThreshold { get; init; } = 70;
     public int CooldownHours { get; init; } = 12;
     public bool Topmost { get; init; }

@@ -12,7 +12,8 @@ internal sealed partial class Dashboard
                 throw new ArgumentException($"Enter a valid {key} (up to {max} characters).");
             return value;
         }
-        var op = Read("op");
+        var op = Read("op", 32);
+        if (!_ready && op != "ready") return;
         switch (op)
         {
             case "ready":
@@ -29,6 +30,9 @@ internal sealed partial class Dashboard
 #endif
                 break;
             case "scan": await ScanAsync(); break;
+            case "scanOne": await ScanAsync(Read("url")); break;
+            case "snooze": Snooze(data.GetProperty("hours").GetInt32()); break;
+            case "restore": await RestoreAsync(); break;
             case "library": ChangeWorkspace(data); break;
             case "copyText":
                 var plain = data.GetProperty("text").GetString();
@@ -54,13 +58,7 @@ internal sealed partial class Dashboard
             case "readAlerts": Persist(_config with { AlertsRead = DateTimeOffset.UtcNow }); break;
             case "test": if (!_verify) Balloon("Test notification", "Critical stories will appear here. Click to open alerts."); break;
             case "settings":
-                var settings = data.GetProperty("config").Deserialize<Preferences>(Json)!;
-                if (settings.IntervalHours is not (1 or 12 or 24 or 168) ||
-                    settings.AlertThreshold is < 0 or > 100 || settings.CooldownHours is not (1 or 6 or 12 or 24 or 168))
-                    throw new ArgumentException("Invalid schedule or alert settings.");
-                Persist(settings with { HasDisplayPreference = true,
-                    WatchTerms = _config.WatchTerms, Muted = _config.Muted, Updates = _config.Updates,
-                    LastRun = _config.LastRun, AlertsRead = _config.AlertsRead });
+                Persist(ApplyPreferences(_config, data.GetProperty("config")));
                 break;
             case "watch":
             case "mute":
@@ -82,13 +80,19 @@ internal sealed partial class Dashboard
             case "vote":
                 var url = Read("url");
                 var value = data.GetProperty("value").GetInt32();
-                if (value is < -1 or > 1) return;
+                if (value is < -1 or > 1 || value < 0 && op != "vote" ||
+                    !_report.Items.Any(i => i.Story.Url == url)) return;
                 if (op == "vote") _store.Feedback(url, vote: value);
                 if (op == "save") _store.Feedback(url, saved: value == 1);
                 if (op == "seen") _store.Feedback(url, seen: value == 1);
                 if (op != "seen") Toast(op == "save" ? (value == 1 ? "Added to favorites" : "Removed from favorites") :
                     value == 0 ? "Feedback cleared" : "Feedback saved. Updating related scores.");
-                await RefreshAsync();
+                if (op == "vote") await RefreshAsync();
+                else
+                {
+                    if (_refreshCount > 0) _feedback[(op, url)] = value == 1;
+                    Send(new { type = "feedback", op, url, value = value == 1 });
+                }
                 break;
             case "open":
                 var link = Read("url");
@@ -102,9 +106,10 @@ internal sealed partial class Dashboard
                 if (!Feeds.ValidUrl(feed)) throw new ArgumentException("Use the public HTTPS URL of an RSS or Atom feed.");
                 if (_store.Sources().Any(s => s.Url == feed)) throw new ArgumentException("That feed is already listed.");
                 _store.SaveSource(new Source(name, feed, Read("group", 50)));
+                if (_retryAfter == DateTimeOffset.MaxValue) _retryAfter = default;
                 Send(new { type = "added" });
                 await RefreshAsync();
-                if (!_scanning) await ScanAsync();
+                if (!_scanning) await ScanAsync(feed);
                 else Toast("Source added for the next scan.");
                 break;
             case "toggle":
@@ -113,11 +118,13 @@ internal sealed partial class Dashboard
                 var source = _store.Sources().First(s => s.Url == target);
                 if (op == "toggle") _store.SaveSource(source with { Enabled = !source.Enabled });
                 else _store.RemoveSource(target);
+                if (!source.Enabled && op == "toggle" && _retryAfter == DateTimeOffset.MaxValue) _retryAfter = default;
                 await RefreshAsync();
                 break;
             case "restoreFeeds":
                 var urls = _store.Sources().Select(s => s.Url).ToHashSet();
                 foreach (var s in Feeds.Defaults.Where(s => !urls.Contains(s.Url))) _store.SaveSource(s);
+                if (_retryAfter == DateTimeOffset.MaxValue) _retryAfter = default;
                 await RefreshAsync();
                 Toast("Missing built-in sources restored.");
                 break;
@@ -131,12 +138,13 @@ internal sealed partial class Dashboard
                 })
                 {
                     if (png.ShowDialog(this) != DialogResult.OK || !png.FileName.EndsWith(".png",StringComparison.OrdinalIgnoreCase)) return;
-                    await File.WriteAllBytesAsync(png.FileName, bytes);
+                    await Task.Run(() => Program.WriteExport(png.FileName, stream => stream.Write(bytes)));
                     Toast("Saved " + Path.GetFileName(png.FileName));
                 }
                 break;
             case "backup":
             case "export":
+                var rows = op == "export" ? ExportRows(data.GetProperty("rows")) : null;
                 using (var dialog = new SaveFileDialog
                 {
                     FileName = $"SignalWatch-{DateTime.Now:yyyy-MM-dd-HHmm}" + (op == "backup" ? ".sqlite.gz" : ".csv"),
@@ -146,15 +154,18 @@ internal sealed partial class Dashboard
                     if (dialog.ShowDialog(this) != DialogResult.OK) return;
                     if (!dialog.FileName.EndsWith(op == "backup" ? ".gz" : ".csv", StringComparison.OrdinalIgnoreCase))
                         throw new ArgumentException("Please keep the original file extension.");
-                    if (op == "backup") await Task.Run(() => _store.Backup(dialog.FileName));
+                    if (rows != null) await Task.Run(() => Program.SaveCsv(dialog.FileName, rows));
                     else
                     {
-                        var rows = data.GetProperty("rows").Deserialize<string[][]>()!;
-                        await Task.Run(() => Program.SaveCsv(dialog.FileName, rows));
+                        if (_backingUp || _restoring) return;
+                        _backingUp = true;
+                        try { await Task.Run(() => _store.Backup(dialog.FileName)); }
+                        finally { _backingUp = false; }
                     }
                     Toast("Saved " + Path.GetFileName(dialog.FileName));
                 }
                 break;
+            default: throw new ArgumentException("Unsupported dashboard action.");
         }
     }
 }

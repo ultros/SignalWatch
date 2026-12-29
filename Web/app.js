@@ -16,6 +16,13 @@ function navigate(page,filters={}){
 const unread=()=>data.notices.filter(n=>!data.config.alertsRead||Date.parse(n.time)>Date.parse(data.config.alertsRead)).length;
 function toast(t){
  const n=$('#toast');
+ if(!popup.open)popup.querySelector('.drawer-toast')?.remove();
+ if(popup.open&&popup.classList.contains('drawer')){
+  n.classList.remove('visible');
+  let info=popup.querySelector('.drawer-toast');
+  if(!info){info=div('drawer-toast');info.setAttribute('role','status');popup.prepend(info)}
+  info.textContent=t;clearTimeout(toastTimer);toastTimer=setTimeout(()=>info.remove(),3000);return;
+ }
  if(popup.open&&popup.className==='modal'){
   let info=popup.querySelector('.error');
   if(!info){info=div('error');popup.append(info)}
@@ -60,7 +67,7 @@ function showStory(url){
  popup.className='drawer';popup.replaceChildren(storyTarget(body,item));
  if(!popup.open)popup.showModal();
  popup.scrollTop=old;
- if(!s.seen){s.seen=true;send('seen',{url,value:1})}
+ if(!s.seen)send('seen',{url,value:1});
 }
 function render(){
  if(!data)return;
@@ -78,9 +85,24 @@ function render(){
  main.scrollTop=previous;
  if(popupStory&&popup.open)showStory(popupStory);
 }
-function settings(changes){send('settings',{config:{...data.config,...changes}})}
+function settings(changes){send('settings',{config:changes})}
+function feedbackChanged({op,url,value}){
+ const item=data.byUrl.get(url);
+ if(!item)return;
+ if(op==='save'){
+  if(item.story.saved!==value){item.story.saved=value;render()}
+  return;
+ }
+ if(item.story.seen===value)return;
+ item.story.seen=value;
+ if(state.filters.view==='unread'||state.page==='library'&&libraryState.sort==='unread'){render();return}
+ for(const node of main.querySelectorAll('.story,.library-story')){
+  if(node.storyUrl===url)node.classList.toggle('seen',value);
+ }
+}
 window.chrome.webview.addEventListener('message',e=>{
  const m=e.data;
+ if(m.type==='feedback'&&data)feedbackChanged(m);
  if(m.type==='snapshot'){
   data=m;
   m.byUrl=new Map(m.result.items.map(i=>[i.story.url,i]));

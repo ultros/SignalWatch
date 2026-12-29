@@ -84,16 +84,19 @@ function updateBar(){
  const enabled=data.sources.filter(s=>s.enabled);
  const working=enabled.some(s=>s.checked&&!s.error);
  const live=cfg.automatic&&enabled.length>0;
- const status=active?'Scanning':!enabled.length?'No sources':!live?'Paused':!cfg.lastRun?'Starting':working?'Monitoring':'Offline';
+ const retry=Date.parse(progress.retry)||0;
+ const status=active?'Scanning':!enabled.length?'No sources':!live?'Paused':retry?'Retry pending':!cfg.lastRun?'Starting':working?'Monitoring':'Offline';
  $('.run-label').textContent=status;
  $('.run-state .light').classList.toggle('idle',!active&&!(live&&working));
  const last=cfg.lastRun;
  $('.scan-time').textContent=last?'Last scan '+ago(last).toLowerCase():'';
- const due=last?Date.parse(last)+cfg.intervalHours*3600000:0;
+ const due=retry||(last?Date.parse(last)+cfg.intervalHours*3600000:0);
  const left=Math.ceil(Math.max(0,due-now)/1000);
  const time=[Math.floor(left/3600),Math.floor(left/60)%60,left%60].map(x=>String(x).padStart(2,'0')).join(':');
  $('.next').textContent=active?'Checking '+progress.finished+' / '+progress.total:
-   !live?'Manual scans':!left?'Scan pending':'Next scan in '+time;
+   !live?'Manual scans':!left?'Scan pending':(retry?'Retry in ':'Next scan in ')+time;
+ if($('#snooze-state')&&Boolean(Date.parse(cfg.snoozeUntil)>now)!==($('#snooze-state').dataset.paused==='true'))
+  $('#snooze-state').replaceWith(snoozeControls());
 }
 function peakPanel(){
  const week=data.week;
@@ -129,8 +132,9 @@ function peakPanel(){
    metric('urgent','Urgent',week.filter(i=>i.urgent).length,red)));
 }
 function momentumPanel(){
- const list=data.result.trends.slice().sort((a,b)=>Number(b.emerging)-Number(a.emerging)).slice(0,6);
- return div('panel momentum-panel',panelHead('trend','Rising topics',tool('arrow','See all topics',()=>gotoPage('trend'))),
+ const rising=data.result.trends.filter(t=>t.emerging);
+ const list=(rising.length?rising:data.result.trends).slice(0,6);
+ return div('panel momentum-panel',panelHead('trend',rising.length?'Rising topics':'Top topics',tool('arrow','See all topics',()=>gotoPage('trend'))),
   !list.length?blank('Tracking coverage','Topic activity will appear here.'):
   slot('trending','trending',list.map(t=>{
    const v=buckets(data.week.filter(i=>i.terms.includes(t.name)),7);

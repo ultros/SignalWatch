@@ -28,7 +28,16 @@ public sealed partial class Store
         if (version > 2) throw new InvalidDataException("This database requires a newer version of SignalWatch.");
         if (version == 0)
         {
-            cmd.CommandText = """
+            cmd.CommandText = BaseSchema;
+            cmd.ExecuteNonQuery();
+            // Seed only once. Removing a built-in feed must survive a restart.
+            foreach (var source in defaults) SaveSource(db, tx, source);
+        }
+        if (version < 2) CreateWorkspace(cmd);
+        tx.Commit();
+    }
+
+    private const string BaseSchema = """
                 CREATE TABLE sources(
                     url TEXT PRIMARY KEY, name TEXT NOT NULL, category TEXT NOT NULL, enabled INTEGER NOT NULL,
                     etag TEXT, modified INTEGER, checked_at INTEGER, error TEXT, item_count INTEGER NOT NULL);
@@ -46,19 +55,23 @@ public sealed partial class Store
                 CREATE INDEX notices_newest ON notices(time DESC);
                 PRAGMA user_version=1;
                 """;
-            cmd.ExecuteNonQuery();
-            // Seed only once. Removing a built-in feed must survive a restart.
-            foreach (var source in defaults) SaveSource(db, tx, source);
-        }
-        if (version < 2) CreateWorkspace(cmd);
-        tx.Commit();
-    }
 
     private SqliteConnection Open()
     {
         var db = new SqliteConnection(connectionString);
-        db.Open();
-        return db;
+        try
+        {
+            db.Open();
+            using var cmd = db.CreateCommand();
+            cmd.CommandText = "PRAGMA trusted_schema=OFF";
+            cmd.ExecuteNonQuery();
+            return db;
+        }
+        catch
+        {
+            db.Dispose();
+            throw;
+        }
     }
 
     private static DateTimeOffset Utc(long ticks) => new(ticks, TimeSpan.Zero);
@@ -191,8 +204,13 @@ public sealed partial class Store
         return inserted;
     }
 
+    private const int SummaryByteLimit = 16 * 1024;
+    private static readonly UTF8Encoding StrictUtf8 = new(false, true);
+
     private static byte[] Compress(string text)
     {
+        if (Encoding.UTF8.GetByteCount(text) > SummaryByteLimit)
+            throw new InvalidDataException("The story summary exceeds the storage limit.");
         using var buffer = new MemoryStream();
         using (var stream = new BrotliStream(buffer, CompressionLevel.Fastest, leaveOpen: true))
             stream.Write(Encoding.UTF8.GetBytes(text));
@@ -201,10 +219,14 @@ public sealed partial class Store
 
     private static string Expand(byte[] bytes)
     {
-        using var input = new MemoryStream(bytes);
-        using var stream = new BrotliStream(input, CompressionMode.Decompress);
-        using var reader = new StreamReader(stream, Encoding.UTF8, detectEncodingFromByteOrderMarks: false);
-        return reader.ReadToEnd();
+        // Summaries from the collector are limited to 1,600 characters. Leave
+        // room for multibyte text, but never grow a buffer from compressed data.
+        Span<byte> buffer = stackalloc byte[SummaryByteLimit];
+        using var decoder = new BrotliDecoder();
+        if (decoder.Decompress(bytes, buffer, out var used, out var written) != System.Buffers.OperationStatus.Done ||
+            used != bytes.Length)
+            throw new InvalidDataException("A compressed story summary is invalid or too large.");
+        return StrictUtf8.GetString(buffer[..written]);
     }
 
     public IReadOnlyList<Story> Stories(int limit = 5000)
@@ -304,34 +326,47 @@ public sealed partial class Store
         cmd.ExecuteNonQuery();
     }
 
-    public void Backup(string gzipPath)
+    public void Backup(string gzipPath) => WriteBackup(gzipPath, safety: false);
+
+    private void WriteBackup(string gzipPath, bool safety)
     {
         var target = Path.GetFullPath(gzipPath);
         if (new[] { path, path + "-wal", path + "-shm", path + "-journal" }.Contains(target, StringComparer.OrdinalIgnoreCase))
             throw new IOException("Select a backup file separate from the active database.");
         Directory.CreateDirectory(Path.GetDirectoryName(target)!);
-        var snapshot = Path.Combine(Path.GetDirectoryName(path)!, Path.GetRandomFileName());
+        var snapshot = Path.Combine(Path.GetDirectoryName(path)!, $".backup-{Guid.NewGuid():N}.sqlite");
         var partial = target + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        var createdPartial = false;
+        using (new FileStream(snapshot, FileMode.CreateNew)) { }
         try
         {
             // Copy committed pages including the live WAL, then release SQLite before compression.
             using (var db = Open())
             using (var copy = new SqliteConnection(new SqliteConnectionStringBuilder
-                   { DataSource = snapshot, Pooling = false }.ToString()))
+                   { DataSource = snapshot, Mode = SqliteOpenMode.ReadWrite, Pooling = false }.ToString()))
             {
                 copy.Open();
                 db.BackupDatabase(copy);
             }
             using (var input = File.OpenRead(snapshot))
             using (var output = new FileStream(partial, FileMode.CreateNew, FileAccess.Write, FileShare.None))
-            using (var gzip = new GZipStream(output, CompressionLevel.Optimal))
-                input.CopyTo(gzip);
-            File.Move(partial, target, overwrite: true);
+            {
+                createdPartial = true;
+                if (safety && input.Length > BackupLimit)
+                    throw new InvalidDataException("The current library is too large to create a restorable safety backup.");
+                using (var gzip = new GZipStream(output, CompressionLevel.Optimal, leaveOpen: true))
+                    input.CopyTo(gzip);
+                if (safety && output.Length > BackupLimit)
+                    throw new InvalidDataException("The safety backup exceeds the restore size limit.");
+                output.Flush(flushToDisk: true);
+            }
+            File.Move(partial, target, overwrite: !safety);
+            createdPartial = false;
         }
         finally
         {
             File.Delete(snapshot);
-            File.Delete(partial);
+            if (createdPartial) File.Delete(partial);
         }
     }
 }

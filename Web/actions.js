@@ -112,7 +112,7 @@ function customLink(){
  modal(title('Link keyword to category'),field,btn('Choose category','right',next,'primary'));
  field.focus();
 }
-function storyTarget(node,item){return contextual(node,e=>storyActions(item,e))}
+function storyTarget(node,item){node.storyUrl=item.story.url;return contextual(node,e=>storyActions(item,e))}
 function storyAndKeyword(item,actions){
  return [...storyActions(item).slice(0,3),null,...actions];
 }
@@ -123,6 +123,7 @@ function publisherActions(name){
 }
 function sourceActions(s,remove){
  return [{heading:s.name},choice(s.enabled?'Pause this source':'Enable this source','sources',()=>send('toggle',{url:s.url})),
+  ...(s.enabled?[choice('Check this feed now','refresh',()=>send('scanOne',{url:s.url}))]:[]),
   choice('Open feed…','external',()=>send('open',{url:s.url})),copyChoice('Copy feed address',s.url),
   null,...termActions(s.name).slice(1,3),muteChoice(s.name),
   null,choice('Remove source…','trash',()=>remove(s),{danger:true})];

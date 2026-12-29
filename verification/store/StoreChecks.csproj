@@ -9,7 +9,10 @@
   <ItemGroup>
     <Compile Include="../../Models.cs" />
     <Compile Include="../../Store.cs" />
+    <Compile Include="../../BackupRestore.cs" />
     <Compile Include="../../WorkspaceStore.cs" />
+    <Compile Include="../../Feeds*.cs" Link="%(Filename)%(Extension)" />
+    <PackageReference Include="AngleSharp" Version="1.10.0" />
     <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.15" />
   </ItemGroup>
 </Project>

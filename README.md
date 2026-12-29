@@ -2,7 +2,9 @@
 
 A Windows news monitor for emerging technology, cybersecurity, biosecurity, hardware and related fields. SignalWatch collects public RSS and Atom feeds, ranks stories locally and shows which topics are gaining coverage across publishers.
 
-**[Download the Windows x64 installer](https://github.com/ultros/SignalWatch/releases/download/v1.3.0/SignalWatch-1.3.0-win-x64-Setup.exe)** · [Releases and SHA-256 checksums](https://github.com/ultros/SignalWatch/releases) · [License](LICENSE)
+**[Download the Windows x64 installer](https://github.com/ultros/SignalWatch/releases/download/v1.4.0/SignalWatch-1.4.0-win-x64-Setup.exe)** · [Releases and SHA-256 checksums](https://github.com/ultros/SignalWatch/releases) · [License](LICENSE) · [Quality and security review](docs/QUALITY.md)
+
+**New in 1.4** · Restore backups in the app, snooze notifications without losing alert history, refresh one feed, inspect coverage behind SEO and AEO results, and edit your own ranked infographics.
 
 **Upgrading from 1.2 or earlier?** Use **Settings → Save compressed backup** before upgrading if you might return to the old version. First launch upgrades the local database and preserves your existing bookmarks as favorites. Older versions cannot open the upgraded database.
 
@@ -35,8 +37,8 @@ On a multi-monitor desktop, use the monitor button or **Ctrl+Shift+Left / Right*
 2. Open **SignalWatch** from Start. The first run contacts 24 public feeds and checks publisher navigation for public profile links. Results will vary with publisher activity and availability. No account or API key is required.
 3. Use **Topic tree** to explore 136 topics across 11 fields. Add terms to your watchlist or click a topic to open matching stories. **Hardware** includes privacy wearables, biometrics, sensors, processors and device security.
 4. Open a headline for its summary, source, ranking explanation, favorites, categories, feedback and mute controls. **More like this** and **Less like this** influence future rankings through locally stored topic and publisher preferences.
-5. Set the scan interval in **Settings**. Scans run every hour by default. Other options are 12 hours, 24 hours and weekly. An overdue scan runs when the app next starts or wakes. A feed can drop older entries between scans.
-6. **Alerts** controls notifications, minimum score, repeat limits and muted topics. Windows notification settings govern whether a balloon appears. Muting suppresses notifications while leaving matching news available.
+5. Set the scan interval in **Settings**. Scans run every hour by default. Other options are 12 hours, 24 hours and weekly. An overdue scan runs when the app next starts or wakes. A feed can drop older entries between scans. If every source fails, automatic scans retry after 5, 15, 30 and then 60 minutes while running. A partially successful scan keeps the normal interval. Use **Sources → Check this feed now** for one enabled feed without moving the next scheduled scan.
+6. **Alerts** controls notifications, minimum score, repeat limits and muted topics. Windows controls whether a balloon appears. Mute a topic, field, publisher or phrase to keep related news out of notifications. Snooze for 1, 4 or 24 hours to keep recording eligible alerts quietly. The tray menu can snooze for one hour or resume at any time.
 
 | Action | Control |
 | --- | --- |
@@ -51,7 +53,7 @@ Always on top, start minimized and start with Windows are optional. Start with W
 
 ## Menus and updates
 
-- **File** adds feeds, starts scans, exports stories, creates reports and backs up the database. Press **Ctrl+Q** to exit completely.
+- **File** adds feeds, starts scans, exports stories, creates reports and backs up or restores the database. Press **Ctrl+Q** to exit completely.
 - **Edit** offers undo, redo, cut, copy, paste, select all, search, watch terms and alert muting.
 - **View** opens dashboard pages and toggles full screen or always on top. **Tools** manages scans, notifications, sources and settings (**Ctrl+,**).
 - **Help** includes the quick start (**F1**), keyboard shortcuts (**Ctrl+/**), update checks and release history. **About** shows the installed version, feed and topic counts, license and credits.
@@ -65,14 +67,18 @@ Checks send the app version in the request to GitHub. Your feeds, stories and pr
 ## Understanding the dashboard
 
 - **News scores** range from 0 to 100. Publication age, matched topics, user watch terms, headline urgency, coverage growth and explicit ratings contribute. A high score indicates relevance. It cannot establish accuracy, real-world severity or whether a product claim works.
-- **Emerging topics** compare a rolling seven-day window to the preceding seven days. A topic needs different headlines from at least two publishers, two additional stories and at least 50% growth. Recurring headline phrases are discovered alongside the built-in catalog. A short feed history can inflate growth rates. New means zero prior mentions in the available data.
+- **Emerging topics** compare a rolling seven-day window to the preceding seven days. A topic needs different headlines from at least two publishers. Both raw story counts and distinct headline counts must rise by at least two and 50%. Repeated product names and headline phrases can appear alongside catalog topics. The history chart indicates when the working index has less than 14 days of collection history. New means zero prior mentions in the available data.
 - **Global coverage** estimates mentions in headlines and summaries using a local place-name list. Click a marker, its label or the location count to explore the coverage. Arcs join places named together in a story. Their motion has no directional significance. Marker colors reflect story counts. Locations can be ambiguous and do not establish incident origins. Terrain and borders are packaged locally.
 - **Tray alerts** apply to newly inserted, unread urgent stories from the past 24 hours. The default score threshold is 70 with a 12-hour topic cooldown and up to three entries in a single notification per scan. The rules can miss, misclassify or delay events. Verify important information with the original publisher.
-- **SEO & AEO** ranks phrases from feed coverage, separates headline questions from suggested research questions, and lists public social accounts found in feeds and publisher navigation. Select a topic to see related accounts. Story associations do not establish account ownership. Search traffic, social engagement and AI citations are not measured. CSV export is available here and in the news feed.
+- **SEO & AEO** ranks phrases from feed coverage, separates headline questions from suggested research questions, and lists public social accounts found in feeds and publisher navigation. Select a topic to count articles that also mention related terms. Click a story count to inspect publishers, open supporting articles, copy a brief of up to 20 recent stories or export the full evidence list to CSV. Account links can come from a publisher's general navigation. They do not establish authorship, ownership or endorsement. Search traffic, social engagement and AI citations are not measured.
+
+![Coverage evidence with a daily graph, co-occurring topics and supporting articles](docs/evidence.png)
 
 ## Top 5 reports
 
-Select a topic, news, hardware, contracts, favorites or user category report. Filter the coverage, edit the title and review the source links before exporting a high-resolution PNG. If fewer than five matching items are available, the report uses the number found. Contract amount mode extracts the first currency amount from a headline and compares matching currency symbols only. A figure may describe a ceiling, estimate or unrelated quantity. Check the original source before quoting a value.
+Select a topic, news, hardware, contracts, favorites or user category report. Filter the coverage, edit the title and review the source links before exporting a high-resolution PNG. If fewer than five matching items are available, the report uses the number found. Contract amount sorting uses one identifiable figure near an award or procurement phrase. It preserves qualifiers and skips ambiguous amounts. Unspecified dollar signs have their own group, separate from explicit US dollars. Always check currencies, estimates and ceilings against the original sources.
+
+Choose **Custom ranking** to start from scratch or **Edit as custom ranking** to copy existing rows. Enter the name, source details, figure and label. Confirm each imported row and adjust its rank before exporting. Custom drafts last until the app exits. Export a PNG before closing or restoring a backup.
 
 ![The report builder previews a five-row infographic with publisher attribution](docs/reports.png)
 
@@ -80,7 +86,7 @@ Select a topic, news, hardware, contracts, favorites or user category report. Fi
 
 The Windows account's local data folder at `%LOCALAPPDATA%\SignalWatch` contains `signals.sqlite` and a dedicated WebView2 profile. SQLite uses write-ahead logging. Story summaries use Brotli. Unmarked articles older than 120 days by both collection and publication date are pruned during maintenance. The dashboard analyzes the 5,000 most recent items plus all favorites, rated stories and manually filed stories. Those three groups are kept beyond the retention period. Automatic keyword matches alone follow normal retention.
 
-**Settings → Save compressed backup** writes a gzip-compressed, consistent SQLite snapshot. The database and backups are unencrypted. To restore, exit the app fully, preserve the existing database and any associated WAL and SHM files together in a separate folder, then decompress the chosen backup as `signals.sqlite` in the original directory. Uninstall keeps user data.
+**Settings → Save compressed backup** writes a gzip-compressed, consistent SQLite snapshot. The database and backups are unencrypted. **File → Restore backup** accepts trusted SignalWatch backups. Wait for scans, backups and update checks to finish. Restore validates the archive and saves a compressed copy of the current database beside it in the local data folder before committing the replacement. Reopen the app after it exits. Windows startup registration stays unchanged. To undo a restore, use the same menu and select the pre-restore copy. See [restore limits](docs/QUALITY.md#restore-limits). Uninstall keeps user data.
 
 Feeds are fetched directly over HTTPS by C# with response and time limits, no cookies, no OS proxy, checks for nonpublic addresses and redirects, and prohibited XML DTDs. Use public URLs without credentials. WebView2 renders an embedded local dashboard. Its own bundled JavaScript handles the interface and charts. Feed strings are rendered as text. The application blocks remote dashboard content, downloads, frames and inline scripts. It asks before opening links in the external browser. Outside sites have their own scripts and privacy practices.
 
@@ -88,10 +94,10 @@ Setup offers to use the installed Microsoft .NET host for shortcuts when availab
 
 ## Build and verify an unchanged copy
 
-From the repository root in PowerShell, use a .NET SDK supporting .NET 10 Windows Desktop. Inno Setup 6.7 or later is needed to build the installer. Node runs the stand-alone location and category tests.
+From the repository root in PowerShell, use a .NET SDK supporting .NET 10 Windows Desktop. Inno Setup 6.7 or later is needed to build the installer. Node runs the stand-alone report, location and category tests. Use `.\verification\Review.ps1 -Live` for the combined checks, including the live desktop run.
 
 ```powershell
-dotnet build SignalWatch.csproj -c Release
+dotnet build SignalWatch.csproj -c Release -p:RestoreLockedMode=true
 dotnet .\bin\Release\net10.0-windows\SignalWatch.dll
 ```
 
@@ -102,6 +108,7 @@ dotnet run --project verification/feeds -c Release
 dotnet run --project verification/updates -c Release -- --live
 node verification/locations/check.cjs
 node verification/categories/check.cjs
+node verification/reports/check.cjs
 dotnet build SignalWatch.csproj -c Debug
 dotnet .\bin\Debug\net10.0-windows\SignalWatch.dll --verify --live --check-update
 dotnet .\bin\Debug\net10.0-windows\SignalWatch.dll --verify --layout

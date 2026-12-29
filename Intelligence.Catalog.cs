@@ -14,12 +14,12 @@ public static partial class Intelligence
         }
 
         const string cyber = "Cybersecurity";
-        Add(cyber, "Information security", "infosec|cybersecurity|cyber security|cyberattack|cyberattacks|cyber attack|cyber attacks|cyber incident");
+        Add(cyber, "Information security", "infosec|info sec|cybersec|cybersecurity|cyber security|cyberattack|cyberattacks|cyber attack|cyber attacks|cyber incident");
         Add(cyber, "Ransomware", "ransom demand|ransom payment|ransom gang|cyber extortion|double extortion");
         Add(cyber, "Data breaches", "breach|breached|data leak|leaked data|data exposure|data theft|stolen data|exposed records");
         Add(cyber, "Phishing", "smishing|vishing|spearphishing|social engineering|impersonation scam|business email compromise");
         Add(cyber, "Malware", "malicious software|spyware|infostealer|infostealers|botnet|botnets|trojan|stalkerware");
-        Add(cyber, "Security updates", "security update|security patch|security patches|security fix|patch tuesday|security advisory|security bulletin");
+        Add(cyber, "Security updates", "security update|security patch|security patches|emergency patch|emergency patches|security fix|patch tuesday|security advisory|security bulletin");
         Add(cyber, "Vulnerability management", "vulnerability|vulnerabilities|zero day|0 day|cve|security flaw|security flaws|vulnerability disclosure");
         Add(cyber, "Incident response", "incident management|breach response|digital forensics|emergency directive|cyber emergency");
         Add(cyber, "Threat intelligence", "threat report|threat landscape|threat actors|threat actor|threat detection|threat hunting");
@@ -98,7 +98,7 @@ public static partial class Intelligence
         Add(infra, "Climate resilience", "climate risk|climate adaptation|extreme weather|wildfire|wildfires|heat waves|flood risk|disaster preparedness");
 
         const string bio = "Biosecurity";
-        Add(bio, "Biosecurity policy", "biosecurity|bio security|biological security|biological risks|biological risk|biological threats|biorisk");
+        Add(bio, "Biosecurity policy", "biosec|bio sec|biosecurity|bio security|biological security|biological risks|biological risk|biological threats|biorisk");
         Add(bio, "Biosafety", "laboratory safety|biosafety standards|lab safety|safety oversight|laboratory accreditation");
         Add(bio, "Research governance", "research oversight|research integrity|responsible research|research ethics|research security|bioethics|dual use research");
         Add(bio, "Biotechnology", "biotech|life sciences|bioeconomy|biomanufacturing|biotechnology regulation|biomedical research");
@@ -126,7 +126,7 @@ public static partial class Intelligence
         Add(health, "Emergency preparedness", "emergency response|emergency management|humanitarian crisis|emergency planning|state of emergency|emergency services");
 
         const string economic = "Economic security";
-        Add(economic, "Contracts & procurement", "procurement|contract award|contract awards|awarded a contract|awarded the contract|wins contract|wins a contract|government contracts|public contracts|supply agreement|contract worth|public tender|public tenders|competitive tender|framework agreement|contracting authority");
+        Add(economic, "Contracts & procurement", "procurement|contract award|contract awards|contract awarded|awarded a contract|awarded the contract|wins contract|wins a contract|wins the contract|contracts won|government contract|government contracts|public contract|public contracts|defence contract|defence contracts|defense contract|defense contracts|supply agreement|contract worth|public tender|public tenders|competitive tender|framework agreement|contracting authority");
         Add(economic, "Supply chain resilience", "supply chain|supply chains|supply shortage|supply disruption|supply constraints|supply shock");
         Add(economic, "Economic security", "economic resilience|economic risk|strategic industries|industrial policy|economic disruption|supply security");
         Add(economic, "Trade policy", "tariff|tariffs|trade restrictions|trade agreement|trade tensions|trade war|export controls|export restrictions");
@@ -157,7 +157,7 @@ public static partial class Intelligence
         const string hardware = "Hardware";
         Add(hardware, "Privacy wearables", "privacy wearable|privacy mask|privacy masks|facial recognition mask|face recognition mask|privacy glasses|privacy visor|privacy eyewear|mask that blocks ai facial recognition|wearable privacy|privacy clothing|biometric privacy wearables");
         Add(hardware, "Wearable devices", "wearables|wearable device|smartwatch|smartwatches|smart watch|smart ring|smart rings|fitness tracker|smart clothing|wearable sensors");
-        Add(hardware, "Biometric devices", "fingerprint scanner|fingerprint sensor|iris scanner|facial recognition camera|facial recognition cameras|biometric scanner|biometric sensors|biometric reader|face scanner");
+        Add(hardware, "Biometric devices", "fingerprint scanner|fingerprint scanners|fingerprint sensor|fingerprint sensors|iris scanner|iris scanners|facial recognition camera|facial recognition cameras|biometric scanner|biometric scanners|biometric sensor|biometric sensors|biometric reader|biometric readers|face scanner");
         Add(hardware, "Imaging & sensors", "sensor|sensors|image sensor|depth camera|digital camera|camera module|smart cameras|computer vision hardware|optical sensors|smart doorbell|video doorbell");
         Add(hardware, "Personal electronics", "smartphone|smartphones|laptop|laptops|tablet computer|mobile devices|foldable phone|iphone|mobile phone|earbuds|headphones");
         Add(hardware, "Spatial displays", "smart glasses|ar glasses|vr headset|vr headsets|mixed reality headset|head mounted display|augmented reality glasses|oled display|microled");

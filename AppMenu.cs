@@ -43,6 +43,7 @@ internal sealed partial class Dashboard
         Add(file, "&Export stories to CSV…", () => MenuCommand("export"), "Ctrl+E");
         Add(file, "Create Top 5 &report…", () => Route("reports"));
         Add(file, "Save compressed &backup…", () => MenuCommand("backup"), "Ctrl+Shift+B");
+        Add(file, "&Restore backup…", () => MenuCommand("restore"));
         Separator(file);
         Add(file, "Minimize to &tray", Hide);
         Add(file, "E&xit SignalWatch", Quit, "Ctrl+Q");

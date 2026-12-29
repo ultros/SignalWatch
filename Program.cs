@@ -60,17 +60,37 @@ internal static class Program
             Process.Start(new ProcessStartInfo(uri.AbsoluteUri) { UseShellExecute = true });
     }
 
+    internal static void WriteExport(string path, Action<Stream> write)
+    {
+        var temp = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(path))!, Path.GetRandomFileName());
+        using (var stream = new FileStream(temp, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+        {
+            try { write(stream); stream.Flush(true); }
+            catch { stream.Dispose(); File.Delete(temp); throw; }
+        }
+        try { File.Move(temp, path, true); }
+        finally { File.Delete(temp); }
+    }
+
     // Quoting by itself does not prevent a spreadsheet from interpreting a formula.
     internal static void SaveCsv(string path, IEnumerable<IEnumerable<string>> rows)
     {
-        using var output = new StreamWriter(path, false, new UTF8Encoding(true));
-        foreach (var row in rows)
+        static string Cell(string value)
         {
-            output.WriteLine(string.Join(",", row.Select(value =>
+            value = value.Replace('\r',' ').Replace('\n',' ').Replace('\t',' ');
+            foreach (var c in value)
             {
-                if (value.TrimStart() is [var first, ..] && "=+-@".Contains(first)) value = "'" + value;
-                return "\"" + value.Replace("\"", "\"\"") + "\"";
-            })));
+                if (char.IsWhiteSpace(c) || char.IsControl(c) ||
+                    char.GetUnicodeCategory(c) == System.Globalization.UnicodeCategory.Format) continue;
+                if ("=+-@＝＋－＠".Contains(c)) value = "'" + value;
+                break;
+            }
+            return "\"" + value.Replace("\"", "\"\"") + "\"";
         }
+        WriteExport(path, stream =>
+        {
+            using var output = new StreamWriter(stream, new UTF8Encoding(true), leaveOpen: true);
+            foreach (var row in rows) output.WriteLine(string.Join(",", row.Select(Cell)));
+        });
     }
 }

@@ -116,75 +116,25 @@ function grid(head,rows,cls=''){
 function termLink(t){return keywordTarget(btn(t,null,()=>navigate('feed',{term:t,range:7}),'text-btn'),t)}
 function trendsPage(){
  const trends=data.result.trends.filter(t=>state.trend==='all'||t.emerging);
+ const history=buckets(data.result.items,14,14);
+ const prior=history.slice(0,7).reduce((a,b)=>a+b,0);
+ const collecting=data.result.items.some(i=>age(i.story.collected)>=14*day);
+ const coverage=div('wrap',
+  hint(spark(history,colors[0],true),'14 daily totals, oldest first · '+history.join(', ')),
+  chip(num(data.week.length)+' stories this week',colors[0]),chip(num(prior)+' prior week',colors[1]),
+  !collecting?chip('Limited history',colors[3]):null);
  const rows=trends.slice(0,state.limit).map((t,j)=>[row(termLink(t.name),t.emerging?chip('Rising',colors[0]):null),
    spark(buckets(data.week.filter(i=>i.terms.includes(t.name)),7),colors[j%6],true),
    t.recent,t.previous,delta(t),t.publishers,t.score,watchButton(t.name)]);
  return stack(div('panel padded stack',row(title('Topic momentum'),fill(),
    tabs([['all','All topics'],['emerging','Emerging only']],state.trend,v=>{state.trend=v;render()})),
-   muted('Compares the past seven days with the previous seven. A rising topic needs at least two publishers, different headlines, two additional stories and 50% growth. Short feed histories can inflate growth.')),
+   coverage,
+   muted('Rising topics require two publishers and growth of at least 50% and two mentions in both stories and distinct headlines.'+
+    (!collecting?' The index has less than 14 days of collection history. Older stories may be missing, which can inflate growth.':''))),
   div('trends-layout',div('panel',rows.length?grid(['Topic','7 days','Now','Prior','Change','Sources','Score','Watch'],rows):
    blank('No trends in this view','Try all topics or wait for more coverage.'),
    trends.length>state.limit?btn('Show more','plus',()=>{state.limit+=50;render()},'button more'):null),
    stack(fieldChart(data.week),watchlist())));
-}
-
-function seoPage(){
- const tab=state.seo;
- const profiles=new Map(),questions=[];
- const selected=state.seoTopic||'';
- const topicMenu=select([['','All related topics'],...data.result.trends.map(t=>[t.name,t.name])],
-   selected,v=>{state.seoTopic=v;render()});
- const related=selected?data.week.filter(i=>i.terms.includes(selected)):data.week;
- const relatedTerms=new Set(related.flatMap(i=>i.terms));
- const scoped=data.result.trends.filter(t=>!selected||relatedTerms.has(t.name));
- for(const i of related){
-  const s=i.story;
-  for(const url of s.profiles){
-   const p=new URL(url);
-   if(!profiles.has(url))profiles.set(url,{url,platform:p.hostname,handle:p.pathname.split('/').at(-1),pubs:new Set(),topics:new Map(),count:0});
-   const profile=profiles.get(url);
-   profile.pubs.add(s.publisher);profile.count++;
-   for(const t of i.terms)profile.topics.set(t,(profile.topics.get(t)||0)+1);
-  }
-  if(s.title.includes('?'))questions.push(i);
- }
- let head,rows,csv,help;
- if(tab==='social'){
-  help='Public profiles linked by publishers or feed entries this week. Counts reflect associated stories. Ownership, endorsements and audience size are unverified.';
-  head=['Public account','Network','Linked by','Top related topic','Stories'];
-  const accounts=[...profiles.values()].sort((a,b)=>b.count-a.count).map(p=>({...p,
-    pubs:[...p.pubs].join(', '),topic:[...p.topics].sort((a,b)=>b[1]-a[1])[0]?.[0]}));
-  rows=accounts.map(p=>[contextual(hint(btn(p.handle,'external',()=>send('open',{url:p.url}),'text-btn'),p.url),
-    ()=>[{heading:p.handle},choice('Open public profile…','external',()=>send('open',{url:p.url})),copyChoice('Copy profile link',p.url),
-     ...(p.topic?[null,...termActions(p.topic)]:[])]),
-    p.platform,p.pubs,p.topic?termLink(p.topic):'—',p.count]);
-  csv=[[...head,'URL'],...accounts.map(p=>[p.handle,p.platform,p.pubs,p.topic,p.count,p.url])];
- }else if(tab==='answers'){
-  help='Questions found in headlines, followed by suggested research questions for the strongest topics. Open a headline or topic to review the reporting before writing an answer.';
-  head=['Question','Origin','Publisher or topic','Evidence'];
-  const suggestions=scoped.slice(0,20).map(t=>({q:'What changed this week in '+t.name+'?',t}));
-  rows=[...questions.map(i=>[storyTarget(btn(i.story.title,null,()=>showStory(i.story.url),'text-btn'),i),chip('Headline',colors[0]),
-   i.story.publisher,ago(i.story.published)]),...suggestions.map(({q,t})=>[
-   keywordTarget(btn(q,null,()=>navigate('feed',{term:t.name,range:7}),'text-btn'),t.name),chip('Suggested',colors[2]),t.name,t.recent+' stories'])];
-  csv=[head,...questions.map(i=>[i.story.title,'Headline',i.story.publisher,i.story.url]),
-   ...suggestions.map(({q,t})=>[q,'Suggested',t.name,t.recent+' stories'])];
- }else{
-  help='Topics and phrases ranked by coverage growth, volume and publisher diversity. The filter shows related terms with their feed-wide totals. Web traffic and AI citations are outside this data.';
-  const list=scoped.map(t=>{
-   const items=data.week.filter(i=>i.terms.includes(t.name));
-   const publishers=[...new Set(items.map(i=>i.story.publisher))];
-   const profiles=new Set(items.flatMap(i=>i.story.profiles));
-   return {t,publishers,profiles};
-  });
-  head=['Keyword or phrase','Stories','Growth','Publishers','Accounts','Score','Watch'];
-  rows=list.map(({t,profiles})=>[termLink(t.name),t.recent,delta(t),t.publishers,profiles.size,t.score,watchButton(t.name)]);
-  csv=[['Keyword','7 days','Prior 7 days','Publishers','Profile links','Momentum'],
-    ...list.map(({t,publishers,profiles})=>[t.name,t.recent,t.previous,publishers.join(' | '),[...profiles].join(' | '),t.score])];
- }
- return stack(div('panel padded stack',div('controls plain',
-   tabs([['keywords','Keywords · '+scoped.length],['answers','AEO questions'],['social','Social accounts · '+profiles.size]],
-    tab,v=>{state.seo=v;render()}),fill(),small('Last 7 days'),topicMenu,btn('Export CSV','download',()=>exportCsv(csv))),
-   muted(help)),div('panel',rows.length?grid(head,rows):blank('No coverage yet','Refresh your sources to collect more articles.')));
 }
 
 function toggle(on,fn,name){
@@ -195,6 +145,14 @@ function setting(key,text,help,values){
  const value=data.config[key];
  return div('setting',div('setting-text',title(text,3),small(help)),fill(),values?
  select(values,value,v=>settings({[key]:+v})):toggle(value,()=>settings({[key]:!value}),text));
+}
+function snoozeControls(){
+ const until=data.config.snoozeUntil,paused=Date.parse(until)>Date.now();
+ const node=div('stack',small(paused?'Quiet until '+stamp(until)+' · Alert history stays live.':'Snooze pop-ups and keep collecting alerts.'),
+  paused?btn('Resume notifications','alerts',()=>send('snooze',{hours:0})):
+   row(...[1,4,24].map(hours=>btn(hours+'h',null,()=>send('snooze',{hours}),'button slim'))));
+ node.id='snooze-state';node.dataset.paused=String(paused);
+ return node;
 }
 function alertsPage(){
  const cfg=data.config;
@@ -209,6 +167,7 @@ function alertsPage(){
  muted('Mute a topic, publisher or phrase to silence related notifications.'))),
  div('panel padded stack',row(icon('settings'),title('Notification rules')),
  setting('notifications','Tray notifications','Applies to new urgent stories only.'),
+ cfg.notifications?snoozeControls():null,
  setting('alertThreshold','Minimum score','Personal relevance score, out of 100.',[50,60,70,80,90,100].map(v=>[v,v+'+'])),
  setting('cooldownHours','Repeat limit','Minimum time between alerts for a topic.',[[1,'1 hour'],[6,'6 hours'],[12,'12 hours'],[24,'24 hours'],[168,'1 week']]),
  muted('Up to three alerts per scan. Stories marked “Less like this” stay quiet. Windows controls how notifications appear.'),
@@ -228,7 +187,9 @@ function sourcesPage(){
   contextual(div('source-name',hint(btn(s.name,'external',()=>send('open',{url:s.url}),'text-btn'),s.url),s.error&&div('error',s.error)),
    ()=>sourceActions(s,remove)),s.group,
   !s.enabled?muted('Disabled'):s.error?chip('Unavailable','#ff8184'):s.checked?chip('Online',colors[0]):muted('Pending'),
-  s.count,hint(span('time',ago(s.checked)),stamp(s.checked)),tool('trash','Remove source',()=>remove(s))]);
+  s.count,hint(span('time',ago(s.checked)),stamp(s.checked)),row(
+   s.enabled?tool('refresh','Check this feed now',()=>send('scanOne',{url:s.url})):null,
+   tool('trash','Remove source',()=>remove(s)))]);
  return div('panel',div('controls',title(list.filter(s=>s.enabled).length+' active feeds'),fill(),btn('Restore defaults','refresh',()=>send('restoreFeeds')),
  btn('Add source','plus',addSource,'primary')),grid(['Enabled','Source','Field','Status','Entries','Last checked',''],rows));
 }
@@ -236,7 +197,7 @@ function settingsPage(){
  const cfg=data.config;
  return div('two-cols',stack(div('panel padded stack',row(icon('clock'),title('Monitoring')),
   setting('automatic','Automatic scans','Check enabled feeds while SignalWatch is running.'),
-  setting('intervalHours','Scan interval','Scheduled from the last completed scan.',[[1,'Every hour'],[12,'Every 12 hours'],[24,'Every 24 hours'],[168,'Weekly']]),
+  setting('intervalHours','Scan interval','After a total outage, retry in 5, 15, 30 and then 60 minutes.',[[1,'Every hour'],[12,'Every 12 hours'],[24,'Every 24 hours'],[168,'Weekly']]),
   row(small('Last scan · '+stamp(cfg.lastRun)),fill(),menuLink('Alert rules',()=>navigate('alerts')))),
   div('panel padded stack',row(icon('settings'),title('Window & startup')),
   setting('topmost','Always on top','Keep SignalWatch above other windows.'),
@@ -251,7 +212,7 @@ function settingsPage(){
    div('panel padded stack',row(icon('database'),title('Local storage'),fill(),chip((data.bytes/1048576).toFixed(2)+' MB',colors[1])),
    muted('SQLite stores news and workspace data here. The dashboard includes the newest 5,000 stories plus favorites, rated stories and those you manually add to categories.'),
    div('path',data.dbPath),muted('Unmarked stories expire after 120 days. Backups include favorites, categories, keywords and preferences. They are compressed and unencrypted.'),
-   row(btn('Save compressed backup','download',()=>send('backup')))),
+   row(btn('Save compressed backup','download',()=>send('backup')),btn('Restore…','refresh',()=>send('restore')))),
    div('panel padded stack',row(icon('shield'),title('Feed protection'),fill(),chip('Active',colors[0])),
     muted('SignalWatch renders publisher text only. The dashboard blocks remote scripts, frames, downloads and external network requests.'),
     muted('The collector reads public HTTPS feeds and linked profiles in publisher navigation. External links ask for confirmation and open in your default browser.')),
