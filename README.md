@@ -1,0 +1,78 @@
+# SignalWatch
+
+A Windows news monitor for emerging technology, cybersecurity, biosecurity, hardware and related fields. SignalWatch collects public RSS and Atom feeds, ranks stories locally and shows which topics are gaining coverage across publishers.
+
+**[Download the Windows x64 installer](https://github.com/ultros/SignalWatch/releases/latest/download/SignalWatch-1.0.0-win-x64-Setup.exe)** · [Releases and SHA-256 checksums](https://github.com/ultros/SignalWatch/releases) · [License](LICENSE)
+
+![SignalWatch dashboard with global news mentions, topic momentum and ranked news](docs/overview.png)
+
+## Getting started
+
+1. Install on Windows 10 or 11 x64 with the [Microsoft Edge WebView2 Evergreen Runtime](https://developer.microsoft.com/microsoft-edge/webview2/). Setup installs for the current user and includes the .NET runtime. The release is unsigned. Compare the file hash with the release checksum before installation.
+2. Open **SignalWatch** from Start. The first run contacts 24 public feeds and checks publisher navigation for public profile links. Results will vary with publisher activity and availability. No account or API key is required.
+3. Use **Topic tree** to explore 136 topics across 11 fields. Add terms to your watchlist or click a topic to open matching stories. **Hardware** includes privacy wearables, biometrics, sensors, processors and device security.
+4. Open a headline for its summary, source, ranking explanation, bookmark, feedback and mute controls. **More like this** and **Less like this** influence future rankings through locally stored topic and publisher preferences.
+5. Set the scan interval in **Settings**. Scans run every hour by default. Other options are 12 hours, 24 hours and weekly. An overdue scan runs when the app next starts or wakes. A feed can drop older entries between scans.
+6. **Alerts** controls notifications, minimum score, repeat limits and muted topics. Windows notification settings govern whether a balloon appears. Muting suppresses notifications while leaving matching news available.
+
+| Action | Control |
+| --- | --- |
+| Search headlines, summaries, topics and publishers | Ctrl+K, then Enter |
+| Run a scan | F5 or **Scan now** |
+| Toggle full screen | F11 or the expand icon |
+| Keep monitoring in the background | Minimize, or close with **Close to tray** enabled |
+| Reopen | Double-click the tray icon or launch SignalWatch again |
+| Stop monitoring completely | Tray menu → **Exit** or Settings → **Exit app** |
+
+Always on top, full screen at launch, start minimized and start with Windows are optional. Start with Windows launches in the tray. Automatic scans can be paused from the tray menu. To upgrade or uninstall, first exit SignalWatch from the tray.
+
+## Understanding the dashboard
+
+- **News scores** range from 0 to 100. Publication age, matched topics, user watch terms, headline urgency, coverage growth and explicit ratings contribute. A high score indicates relevance. It cannot establish accuracy, real-world severity or whether a product claim works.
+- **Emerging topics** compare a rolling seven-day window to the preceding seven days. A topic needs different headlines from at least two publishers, two additional stories and at least 50% growth. Recurring headline phrases are discovered alongside the built-in catalog. A short feed history can inflate growth rates. New means zero prior mentions in the available data.
+- **Global coverage** estimates mentions in headlines and summaries using a local place-name list. Click a marker to filter news. Lines join countries or regions mentioned together. Locations can be ambiguous and do not establish incident origins.
+- **Tray alerts** apply to newly inserted, unread urgent stories from the past 24 hours. The default score threshold is 70 with a 12-hour topic cooldown and up to three entries in a single notification per scan. The rules can miss, misclassify or delay events. Verify important information with the original publisher.
+- **SEO & AEO** ranks phrases from feed coverage, separates headline questions from suggested research questions, and lists public social accounts found in feeds and publisher navigation. Select a topic to see related accounts. Story associations do not establish account ownership. Search traffic, social engagement and AI citations are not measured. CSV export is available here and in the news feed.
+
+## Top 5 reports
+
+Select a topic, news, hardware, contracts or saved-story report. Filter the coverage, edit the title and review the source links before exporting a high-resolution PNG. If fewer than five matching items are available, the report uses the number found. Contract amount mode extracts the first currency amount from a headline and compares matching currency symbols only. A figure may describe a ceiling, estimate or unrelated quantity. Check the original source before quoting a value.
+
+![The report builder previews a five-row infographic with publisher attribution](docs/reports.png)
+
+## Storage and privacy
+
+The Windows account's local data folder at `%LOCALAPPDATA%\SignalWatch` contains `signals.sqlite` and a dedicated WebView2 profile. SQLite uses write-ahead logging. Story summaries use Brotli. Unmarked articles older than 120 days by both collection and publication date are pruned during maintenance. Saved and rated articles are kept. The dashboard analyzes the 5,000 most recent items plus all saved and rated items.
+
+**Settings → Save compressed backup** writes a gzip-compressed, consistent SQLite snapshot. The database and backups are unencrypted. To restore, exit the app fully, preserve the existing database and any associated WAL and SHM files together in a separate folder, then decompress the chosen backup as `signals.sqlite` in the original directory. Uninstall keeps user data.
+
+Feeds are fetched directly over HTTPS by C# with response and time limits, no cookies, no OS proxy, checks for nonpublic addresses and redirects, and prohibited XML DTDs. Use public URLs without credentials. WebView2 renders an embedded local dashboard. Its own bundled JavaScript handles the interface and charts. Feed strings are rendered as text. The application blocks remote dashboard content, downloads, frames and inline scripts. It asks before opening links in the external browser. Outside sites have their own scripts and privacy practices.
+
+Setup offers to use the installed Microsoft .NET host for shortcuts when available. On the test machine Windows denied direct network access to the unsigned executable with error 10013. The .NET-hosted build collected all 24 feeds. If a network policy blocks a launch method, review approved deployment options with your administrator. Source status and per-feed errors are visible in **Sources**.
+
+## Build and verify an unchanged copy
+
+From the repository root in PowerShell, use a .NET SDK supporting .NET 10 Windows Desktop. Inno Setup 6.7 or later is needed to build the installer. Node is used for the stand-alone location tests only.
+
+```powershell
+dotnet build SignalWatch.csproj -c Release
+dotnet .\bin\Release\net10.0-windows\SignalWatch.dll
+```
+
+```powershell
+dotnet run --project verification/analysis -c Release
+dotnet run --project verification/store -c Release
+dotnet run --project verification/feeds -c Release
+node verification/locations/check.cjs
+dotnet build SignalWatch.csproj -c Debug
+dotnet .\bin\Debug\net10.0-windows\SignalWatch.dll --verify --live
+.\Publish.ps1
+```
+
+The debug verification run uses a separate `%LOCALAPPDATA%\SignalWatch.Verification` directory and contacts the public feeds. Test screenshots and logs remain there. Installer output and its checksum go to `artifacts\installer`.
+
+## License and credit
+
+Copyright © 2026 Jesse Lee Shelley ([ultros](https://github.com/ultros)). All rights reserved.
+
+SignalWatch is proprietary and source-available. You may run the unchanged software for free, including at work. Modification, redistribution, resale and hosted services require prior paid written permission from the owner. See the [license](LICENSE), [third-party notices](THIRD-PARTY-NOTICES.md) and [GitHub service terms](https://docs.github.com/en/site-policy/github-terms/github-terms-of-service#5-license-grant-to-other-users).

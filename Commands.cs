@@ -1,0 +1,140 @@
+using System.Text.Json;
+namespace SignalWatch;
+
+internal sealed partial class Dashboard
+{
+    private async Task ReceiveAsync(JsonElement data)
+    {
+        string Read(string key, int max = 4096)
+        {
+            var value = (data.GetProperty(key).GetString() ?? "").Trim();
+            if (value.Length == 0 || value.Length > max || value.Any(char.IsControl))
+                throw new ArgumentException($"Enter a valid {key} (up to {max} characters).");
+            return value;
+        }
+        var op = Read("op");
+        switch (op)
+        {
+            case "ready":
+                if (_ready) return;
+                _ready = true;
+                if (Opacity == 0) Hide();
+                await RefreshAsync();
+                _clock.Start();
+                Tick();
+#if DEBUG
+                if (_verify) await VerifyAsync();
+#endif
+                break;
+            case "scan": await ScanAsync(); break;
+            case "min": Hide(); break;
+            case "max": SetMode(_mode == 1 ? 0 : 1); break;
+            case "full": SetMode(_mode == 2 ? _beforeFullscreen : 2); break;
+            case "close": Close(); break;
+            case "quit": Quit(); break;
+            case "readAlerts": Persist(_config with { AlertsRead = DateTimeOffset.UtcNow }); break;
+            case "test": if (!_verify) Balloon("Test notification", "Critical stories will appear here. Click to open alerts."); break;
+            case "settings":
+                var settings = data.GetProperty("config").Deserialize<Preferences>(Json)!;
+                if (settings.IntervalHours is not (1 or 12 or 24 or 168) ||
+                    settings.AlertThreshold is < 0 or > 100 || settings.CooldownHours is not (1 or 6 or 12 or 24 or 168))
+                    throw new ArgumentException("Invalid schedule or alert settings.");
+                Persist(settings with { WatchTerms = _config.WatchTerms, Muted = _config.Muted,
+                    LastRun = _config.LastRun, AlertsRead = _config.AlertsRead });
+                break;
+            case "watch":
+            case "mute":
+                var term = Read("term", 120);
+                if (!term.Any(char.IsLetterOrDigit)) throw new ArgumentException("Include a word or number.");
+                var terms = (op == "mute" ? _config.Muted : _config.WatchTerms).ToList();
+                var index = terms.FindIndex(s => string.Equals(term, s, StringComparison.OrdinalIgnoreCase));
+                var add = data.GetProperty("add").GetBoolean();
+                if (index >= 0 && !add) terms.RemoveAt(index);
+                else if (index < 0 && add) terms.Add(term);
+                else { Toast("Already in this list."); break; }
+                Persist(op == "mute" ? _config with { Muted = [.. terms] } : _config with { WatchTerms = [.. terms] });
+                Toast(op == "mute" ? (add ? "Muted alerts for " : "Restored alerts for ") + term :
+                    (add ? "Watching " : "Stopped watching ") + term);
+                if (op == "watch") await RefreshAsync();
+                break;
+            case "save":
+            case "seen":
+            case "vote":
+                var url = Read("url");
+                var value = data.GetProperty("value").GetInt32();
+                if (value is < -1 or > 1) return;
+                if (op == "vote") _store.Feedback(url, vote: value);
+                if (op == "save") _store.Feedback(url, saved: value == 1);
+                if (op == "seen") _store.Feedback(url, seen: value == 1);
+                if (op != "seen") Toast(op == "save" ? (value == 1 ? "Story saved" : "Removed from saved") :
+                    value == 0 ? "Feedback cleared" : "Feedback saved. Updating related scores.");
+                await RefreshAsync();
+                break;
+            case "open":
+                var link = Read("url");
+                if (_report.Items.Any(i => i.Story.Url == link || i.Story.Profiles.Contains(link)) ||
+                    _store.Notices().Any(n => n.Url == link) || _store.Sources().Any(s => s.Url == link))
+                    Program.Open(link);
+                break;
+            case "source":
+                var name = Read("name", 80);
+                var feed = Read("url");
+                if (!Feeds.ValidUrl(feed)) throw new ArgumentException("Use the public HTTPS URL of an RSS or Atom feed.");
+                if (_store.Sources().Any(s => s.Url == feed)) throw new ArgumentException("That feed is already listed.");
+                _store.SaveSource(new Source(name, feed, Read("group", 50)));
+                Send(new { type = "added" });
+                await RefreshAsync();
+                if (!_scanning) await ScanAsync();
+                else Toast("Source added for the next scan.");
+                break;
+            case "toggle":
+            case "remove":
+                var target = Read("url");
+                var source = _store.Sources().First(s => s.Url == target);
+                if (op == "toggle") _store.SaveSource(source with { Enabled = !source.Enabled });
+                else _store.RemoveSource(target);
+                await RefreshAsync();
+                break;
+            case "restoreFeeds":
+                var urls = _store.Sources().Select(s => s.Url).ToHashSet();
+                foreach (var s in Feeds.Defaults.Where(s => !urls.Contains(s.Url))) _store.SaveSource(s);
+                await RefreshAsync();
+                Toast("Missing built-in sources restored.");
+                break;
+            case "png":
+                var b64 = Read("base64", 16 * 1024 * 1024);
+                var bytes = Convert.FromBase64String(b64);
+                if (!bytes.AsSpan().StartsWith(new byte[] { 137, 80, 78, 71, 13, 10, 26, 10 })) return;
+                using (var png = new SaveFileDialog
+                {
+                    FileName = $"SignalWatch-Top5-{DateTime.Now:yyyy-MM-dd}.png", Filter = "PNG image|*.png"
+                })
+                {
+                    if (png.ShowDialog(this) != DialogResult.OK || !png.FileName.EndsWith(".png",StringComparison.OrdinalIgnoreCase)) return;
+                    await File.WriteAllBytesAsync(png.FileName, bytes);
+                    Toast("Saved " + Path.GetFileName(png.FileName));
+                }
+                break;
+            case "backup":
+            case "export":
+                using (var dialog = new SaveFileDialog
+                {
+                    FileName = $"SignalWatch-{DateTime.Now:yyyy-MM-dd-HHmm}" + (op == "backup" ? ".sqlite.gz" : ".csv"),
+                    Filter = op == "backup" ? "Compressed backup|*.gz" : "CSV table|*.csv"
+                })
+                {
+                    if (dialog.ShowDialog(this) != DialogResult.OK) return;
+                    if (!dialog.FileName.EndsWith(op == "backup" ? ".gz" : ".csv", StringComparison.OrdinalIgnoreCase))
+                        throw new ArgumentException("Please keep the original file extension.");
+                    if (op == "backup") await Task.Run(() => _store.Backup(dialog.FileName));
+                    else
+                    {
+                        var rows = data.GetProperty("rows").Deserialize<string[][]>()!;
+                        await Task.Run(() => Program.SaveCsv(dialog.FileName, rows));
+                    }
+                    Toast("Saved " + Path.GetFileName(dialog.FileName));
+                }
+                break;
+        }
+    }
+}

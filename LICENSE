@@ -1,0 +1,74 @@
+SIGNALWATCH FREE USE LICENSE
+Version 1.0
+
+Copyright (c) 2026 Jesse Lee Shelley (GitHub @ultros).
+All rights reserved.
+
+1. Owner and scope
+
+Jesse Lee Shelley, publishing as @ultros on GitHub ("Owner"), grants the
+limited permissions below for the original SignalWatch source code, binary
+releases, interface, artwork, documentation and build materials ("Software")
+to each person or organization that complies with this license ("you").
+
+2. Free use of unmodified copies
+
+You may download, inspect, compile without changing the source, install and
+run the unmodified Software for your own purposes, including internal use at
+work and within a business, without a fee. You may make copies necessary for
+these activities and private backups. Keep this license and all copyright,
+attribution and other notices intact. Use of the Software's built-in settings,
+data import, feed selection, watchlists and reporting features is permitted.
+You may use and share the reports you generate, subject to any applicable
+rights in third-party content. This does not authorize sharing the Software.
+
+3. Paid written permission required
+
+Unless separately authorized in advance by the Owner in a paid written
+license covering the specific proposed activity, you may not do any of the
+following, directly or through anyone else, whether for payment or for free.
+
+  (a) Modify, adapt, translate, patch, rebrand, extract or reuse any part of
+      the Software, or create derivative works.
+  (b) Distribute, publish, mirror, sublicense, rent, lend, sell, resell,
+      transfer or otherwise supply copies or parts of the Software to others.
+  (c) Include the Software in another product, installer, bundle, platform
+      or service, or make its functionality available to third parties as a
+      hosted, managed, network-accessible or service-bureau offering.
+  (d) Remove or obscure any copyright, license or attribution notice, or
+      imply the Owner endorses you or your use of the Software.
+
+Requests for paid permission may be directed to the Owner through
+https://github.com/ultros/SignalWatch or https://github.com/ultros.
+A request, payment alone, or lack of response does not grant permission.
+
+4. Reserved and independent rights
+
+This is a proprietary, source-available license. All rights not expressly
+granted are reserved. No ownership or trademark rights are transferred.
+Nothing in this license restricts rights that cannot legally be waived or
+independent rights granted under the applicable GitHub Terms of Service,
+including viewing and forking a public repository on GitHub. No additional
+permission to modify or redistribute is given by making the source visible.
+Third-party components remain subject to their separate licenses. See
+THIRD-PARTY-NOTICES.md. The Owner grants no rights over third-party news,
+publisher marks, social profiles or other data retrieved by the Software.
+
+5. Termination
+
+The permissions above terminate automatically on breach. On termination,
+stop using the Software and delete your copies except where retention is
+required by law or permitted by an independent right. Restrictions,
+reservations, disclaimers and limitations survive termination.
+
+6. Disclaimer and limitation of liability
+
+TO THE FULLEST EXTENT PERMITTED BY LAW, THE SOFTWARE IS PROVIDED "AS IS",
+WITHOUT WARRANTIES OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING WARRANTIES
+OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, NON-INFRINGEMENT,
+ACCURACY, AVAILABILITY OR SECURITY. THE OWNER SHALL NOT BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY ARISING FROM THE SOFTWARE OR ITS USE,
+INCLUDING LOSS OF DATA, MISSED ALERTS, INCORRECT REPORTS, LOST PROFITS
+OR BUSINESS INTERRUPTION, WHETHER IN CONTRACT, TORT OR OTHERWISE.
+
+If a provision is unenforceable, the other provisions remain in effect.

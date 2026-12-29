@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <ApplicationIcon>SignalWatch.ico</ApplicationIcon>
+    <AssemblyName>SignalWatch</AssemblyName>
+    <RootNamespace>SignalWatch</RootNamespace>
+    <Version>1.0.0</Version>
+    <Authors>Jesse Lee Shelley (ultros)</Authors>
+    <Copyright>Copyright © 2026 Jesse Lee Shelley (ultros). All rights reserved.</Copyright>
+    <DefaultItemExcludes>$(DefaultItemExcludes);artifacts\**;verification\**</DefaultItemExcludes>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.15" />
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4370.26" />
+    <PackageReference Include="AngleSharp" Version="1.10.0" />
+    <EmbeddedResource Include="Web\*" LogicalName="UI.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="SignalWatch.ico" LogicalName="SignalWatch.ico" />
+  </ItemGroup>
+  <Target Name="OmitUnusedWpfBinding" BeforeTargets="ResolveAssemblyReferences">
+    <ItemGroup>
+      <Reference Remove="@(Reference)" Condition="'%(Filename)' == 'Microsoft.Web.WebView2.Wpf'" />
+    </ItemGroup>
+  </Target>
+</Project>

@@ -1,0 +1,32 @@
+namespace SignalWatch;
+
+public record Source(string Name, string Url, string Group, bool Enabled = true,
+    string? ETag = null, DateTimeOffset? Modified = null, DateTimeOffset? Checked = null,
+    string? Error = null, int Count = 0);
+public record Story(string Url, string Title, string Summary, string Publisher, string SourceUrl,
+    DateTimeOffset Published, DateTimeOffset Collected, string[] Profiles,
+    int Vote = 0, bool Saved = false, bool Seen = false);
+public record FetchResult(Source Source, IReadOnlyList<Story> Stories);
+public record Topic(string Name, string Group, string[] Keywords);
+public record Ranked(Story Story, int Score, string[] Topics, string[] Terms, string[] Reasons, bool Urgent);
+public record Trend(string Name, int Recent, int Previous, int Publishers, int Score, bool Emerging);
+public record Report(IReadOnlyList<Ranked> Items, IReadOnlyList<Trend> Trends);
+public record Notice(string Url, string Title, string Topic, DateTimeOffset Time, int Score);
+
+public record Preferences
+{
+    public int IntervalHours { get; init; } = 1;
+    public bool Automatic { get; init; } = true;
+    public bool Notifications { get; init; } = true;
+    public int AlertThreshold { get; init; } = 70;
+    public int CooldownHours { get; init; } = 12;
+    public bool Topmost { get; init; }
+    public bool CloseToTray { get; init; } = true;
+    public bool StartMinimized { get; init; }
+    public bool FullScreen { get; init; }
+    public bool AutoStart { get; init; }
+    public string[] Muted { get; init; } = [];
+    public string[] WatchTerms { get; init; } = [];
+    public DateTimeOffset? LastRun { get; init; }
+    public DateTimeOffset? AlertsRead { get; init; }
+}
