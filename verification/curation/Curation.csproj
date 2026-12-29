@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <UseAppHost>false</UseAppHost>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="../../Web/feed-directory.json" LogicalName="UI.feed-directory.json" />
+    <Compile Include="../../Feeds*.cs" Link="%(Filename)%(Extension)" />
+    <Compile Include="../../NotebookModels.cs" />
+    <Compile Include="../../Models.cs" Link="Models.cs" />
+    <PackageReference Include="AngleSharp" Version="1.10.0" />
+    <Compile Include="../../FeedDiscoveryEngine.cs" />
+  </ItemGroup>
+</Project>

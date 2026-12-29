@@ -9,6 +9,9 @@ public record Story(string Url, string Title, string Summary, string Publisher, 
     int Vote = 0, bool Saved = false, bool Seen = false,
     DateTimeOffset? RatedAt = null, string? Revision = null, DateTimeOffset? ChangedAt = null);
 public record FetchResult(Source Source, IReadOnlyList<Story> Stories);
+public record FeedCandidate(string Url, string Origin, string Name, string Group, int Quality, int Entries,
+    DateTimeOffset? Latest, string Status, string Reason, string[] Headlines, DateTimeOffset Checked, string[] Fingerprints);
+public record FeedFailure(string Url, int Failures, DateTimeOffset Since, DateTimeOffset Last, string Error);
 public record Topic(string Name, string Group, string[] Keywords);
 public record Ranked(Story Story, int Score, string[] Topics, string[] Terms, string[] Reasons, bool Urgent);
 public record Trend(string Name, int Recent, int Previous, int Publishers, int Score, bool Emerging);
@@ -24,6 +27,9 @@ public record Preferences
 {
     public int IntervalHours { get; init; } = 1;
     public bool Automatic { get; init; } = true;
+    public bool DiscoverFeeds { get; init; } = true;
+    public DateTimeOffset? LastDiscovery { get; init; }
+    public int DiscoveryCursor { get; init; }
     public bool UpdateChecks { get; init; } = true;
     public UpdateHistory Updates { get; init; } = new();
     public bool Notifications { get; init; } = true;

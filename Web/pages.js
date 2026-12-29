@@ -210,6 +210,7 @@ function sourcesPage(){
  search.oninput=()=>{state.filters.sourceSearch=search.value;draw()};
  draw();
  return div('panel',div('controls',title(list.filter(s=>s.enabled).length+' active feeds'),fill(),
+   btn('Feed review','feedReview',()=>navigate('feedReview'),'button fr-open'),
    btn('Feed directory','layers',feedDirectory,'primary'),btn('Add source','plus',addSource)),
    div('controls source-filters',search,status,fill(),total),table);
 }

@@ -8,6 +8,7 @@ namespace SignalWatch;
 /// <summary>One private SQLite connection per operation. Dates are UTC ticks.</summary>
 public sealed partial class Store
 {
+    private const int SchemaVersion = 4;
     private readonly string path;
     private string connectionString;
     public bool IsEncrypted { get; private set; }
@@ -30,7 +31,7 @@ public sealed partial class Store
         cmd.Transaction = tx;
         cmd.CommandText = "PRAGMA user_version";
         var version = Convert.ToInt32(cmd.ExecuteScalar());
-        if (version > 3) throw new InvalidDataException("This database requires a newer version of SignalWatch.");
+        if (version > SchemaVersion) throw new InvalidDataException("This database requires a newer version of SignalWatch.");
         if (version == 0)
         {
             cmd.CommandText = BaseSchema;
@@ -40,6 +41,7 @@ public sealed partial class Store
         }
         if (version < 2) CreateWorkspace(cmd);
         if (version < 3) CreateHistory(cmd);
+        if (version < 4) CreateFeedReview(cmd);
         tx.Commit();
     }
 
@@ -119,19 +121,7 @@ public sealed partial class Store
     {
         using var db = Open();
         using var tx = db.BeginTransaction();
-        using var cmd = db.CreateCommand();
-        cmd.Transaction = tx;
-        cmd.CommandText = "SELECT url FROM sources";
-        var known = new HashSet<string>(StringComparer.Ordinal);
-        var count = 0;
-        using (var reader = cmd.ExecuteReader())
-        {
-            while (reader.Read())
-            {
-                count++;
-                known.Add(new Uri(reader.GetString(0)).AbsoluteUri);
-            }
-        }
+        var known = KnownFeeds(db, tx, out var count);
         var added = new HashSet<string>(StringComparer.Ordinal);
         foreach (var source in selection)
         {
@@ -139,6 +129,7 @@ public sealed partial class Store
             if (!known.Add(new Uri(source.Url).AbsoluteUri)) continue;
             if (++count > 2000) throw new ArgumentException("This selection would exceed the 2,000 feed limit.");
             SaveSource(db, tx, source);
+            RemovePendingCandidate(db, tx, source.Url);
             added.Add(source.Url);
         }
         tx.Commit();
@@ -148,7 +139,10 @@ public sealed partial class Store
     public void SaveSource(Source source)
     {
         using var db = Open();
-        SaveSource(db, null, source);
+        using var tx = db.BeginTransaction();
+        SaveSource(db, tx, source);
+        RemovePendingCandidate(db, tx, source.Url);
+        tx.Commit();
     }
 
     private static void SaveSource(SqliteConnection db, SqliteTransaction? tx, Source source)
@@ -197,9 +191,11 @@ public sealed partial class Store
             UPDATE sources SET etag=$etag,modified=$modified,checked_at=$checked,error=$error,item_count=$count
             WHERE url=$url AND enabled=1 AND (checked_at IS NULL OR $checked IS NULL OR checked_at <= $checked)
             """;
-        SetStatusParameters(status, result.Source);
+        var attempt = CheckedSource(result.Source);
+        SetStatusParameters(status, attempt);
         // A background request may have completed after the feed was deleted or disabled.
         if (status.ExecuteNonQuery() == 0) return [];
+        RecordFeedHealth(db, tx, attempt);
 
         using var add = db.CreateCommand();
         add.Transaction = tx;

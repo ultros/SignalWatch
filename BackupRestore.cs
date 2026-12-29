@@ -14,11 +14,12 @@ public sealed partial class Store
     [
         ("sources", 2_000, 1), ("stories", 500_000, 1), ("notices", 20_000, 1),
         ("workspace_categories", 2_000, 2), ("workspace_terms", 20_000, 2), ("workspace_stories", 100_000, 2),
-        ("revisions", 500_000, 3), ("rating_times", 50_000, 3)
+        ("revisions", 500_000, 3), ("rating_times", 50_000, 3),
+        ("feed_candidates", ActiveCandidateLimit + DismissedCandidateLimit, 4), ("feed_failures", 2_000, 4)
     ];
 
     /// <summary>
-    /// Restores a v1 or v2 snapshot, returning the absolute path of the rollback backup.
+    /// Restores a v1–v4 snapshot, returning the absolute path of the rollback backup.
     /// Stop background work before calling and reload all caches on success.
     /// </summary>
     public string RestoreBackup(string gzipPath, string? password = null)
@@ -48,9 +49,12 @@ public sealed partial class Store
                     throw new InvalidDataException("The current library exceeds the safety backup's row limits.");
             }
             CheckRetainedCount(cmd);
+            CheckFeedReview(cmd);
             // Only copy validated values. The archive's SQL, indexes, statistics and
             // SQLite pages must never be installed in the running database.
             cmd.CommandText = """
+                DELETE FROM feed_candidates;
+                DELETE FROM feed_failures;
                 DELETE FROM revisions;
                 DELETE FROM rating_times;
                 DELETE FROM workspace_stories;
@@ -67,6 +71,7 @@ public sealed partial class Store
                 if (version >= since) ImportTable(source, cmd, table, limit, deadline);
             cmd.Parameters.Clear();
             CheckRetainedCount(cmd);
+            CheckFeedReview(cmd);
             cmd.CommandText = "INSERT INTO preferences(id,json) VALUES(1,$json)";
             // The Windows sign-in preference belongs to this machine.
             cmd.Parameters.AddWithValue("$json", JsonSerializer.Serialize(settings with { AutoStart = autoStart }));
@@ -152,14 +157,15 @@ public sealed partial class Store
         cmd.ExecuteNonQuery();
         cmd.CommandText = "PRAGMA user_version";
         var version = Convert.ToInt32(cmd.ExecuteScalar());
-        Require(version is 1 or 2 or 3);
+        Require(version is >= 1 and <= SchemaVersion);
         using var reference = new SqliteConnection("Data Source=:memory:;Pooling=False");
         reference.Open();
         using var create = reference.CreateCommand();
         create.CommandText = BaseSchema;
         create.ExecuteNonQuery();
         if (version >= 2) CreateWorkspace(create);
-        if (version == 3) CreateHistory(create);
+        if (version >= 3) CreateHistory(create);
+        if (version >= 4) CreateFeedReview(create);
         Require(Schema(reference).SequenceEqual(Schema(source)));
         cmd.CommandText = "PRAGMA integrity_check(1)";
         Require(cmd.ExecuteScalar() is "ok");
@@ -202,6 +208,7 @@ public sealed partial class Store
             settings.CooldownHours is 1 or 6 or 12 or 24 or 168 && settings.Updates is not null &&
             ValidTerms(settings.Muted) && ValidTerms(settings.WatchTerms) &&
             settings.ScalePercent is 100 or 115 or 130 or 150 &&
+            settings.DiscoveryCursor is >= 0 and <= 2000 && !(settings.LastDiscovery > tomorrow) &&
             settings.MuteExpiry is { Count: <= 2000 } && settings.MuteExpiry.Keys.All(k=>settings.Muted.Contains(k)) &&
             NotebookEntry.Valid(settings.Notebook, Feeds.ValidUrl) &&
             !(settings.LastRun > tomorrow || settings.SnoozeUntil > tomorrow || settings.AlertsRead > tomorrow ||
@@ -247,6 +254,13 @@ public sealed partial class Store
 
         switch (table)
         {
+            case "feed_candidates":
+                ReadCandidate(row);
+                break;
+            case "feed_failures":
+                Require(Url(0) && row[1] is long failures && failures is > 0 and <= int.MaxValue &&
+                    Time(2) && Time(3) && (long)row[2] <= (long)row[3]);
+                break;
             case "rating_times":
                 Require(row[0] is long rid && rid > 0 && Time(1));
                 break;

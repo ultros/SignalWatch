@@ -85,6 +85,7 @@ internal sealed partial class Dashboard
         var alerts = Add(tools, "Tray &notifications", () => Persist(_config with { Notifications = !_config.Notifications }));
         tools.DropDownOpening += (_, _) => { scan.Checked = _config.Automatic; alerts.Checked = _config.Notifications; };
         Add(tools, "Manage &sources", () => Route("sources"));
+        Add(tools, "&Feed review", () => Route("feedReview"));
         Add(tools, "Alert &rules", () => Route("alerts"));
         Add(tools, "Registration and edition", () => Route("settings"));
         Add(tools, "Toggle screen-sharing privacy", () => SetSharing(!_sharing), "Ctrl+Shift+P");

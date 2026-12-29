@@ -1,5 +1,6 @@
 'use strict';
 Object.assign(paths,{
+ feedReview:'M3 4h10M3 9h7M3 14h4M19 18l3 3M20 13a5 5 0 1 1-10 0 5 5 0 1 1 10 0',
  shrink:'M9 3v6H3m12-6v6h6M3 15h6v6m6 0v-6h6',
  monitor:'M2 4h20v13H2z M8 21h8m-4-4v4M10 7l4 3-4 3',
  pause:'M7 5h3v14H7zM14 5h3v14h-3z',play:'M6 4l13 8-13 8z',
@@ -14,8 +15,21 @@ function gotoPage(k){
  if(k==='trend')state.trend='all';
  navigate(k);
 }
+let reviewCount=0;
+window.chrome.webview.addEventListener('message',e=>{
+ const m=e.data;if(m.type!=='feedReview'||!m.candidates)return;
+ reviewCount=m.candidates.filter(c=>c.status==='ready').length+m.failures.filter(f=>f.dead).length;
+ if(sharing)return;
+ const n=$('.nav[data-page="feedReview"]');if(n)n.replaceWith(navButton('feedReview'));
+ const t=$('.source-panel .review-feed-link');if(t)t.replaceWith(reviewFeedsLink());
+});
+function reviewFeedsLink(){
+ const t=tool('feedReview',reviewCount?'Feed review · '+reviewCount+' need attention':'Feed review',()=>navigate('feedReview'),'review-feed-link');
+ if(reviewCount)t.append(span('light'));
+ return t;
+}
 function navButton(k,compact=false){
- const n=k==='alerts'?unread():k==='library'?data.result.items.filter(i=>i.story.saved).length:0;
+ const n=k==='feedReview'?reviewCount:k==='alerts'?unread():k==='library'?data.result.items.filter(i=>i.story.saved).length:0;
  const node=el('button',compact?'launch':'nav'+(k===state.page?' active':''),
   icon(k,18),span('nav-label',names[k]),fill(),n?span('badge',num(n)):null,compact?icon('right',14):null);
  node.setAttribute('aria-label',names[k]);
@@ -31,7 +45,7 @@ function shell(){
  if(front)sidebar.replaceChildren();
  else {
   const links=div('links',label('Workspace'),['overview',...workspace.slice(0,6)].map(k=>navButton(k)),
-   label('Analysis'),workspace.slice(6,9).map(k=>navButton(k)),label('Monitor'),workspace.slice(9,12).map(k=>navButton(k)));
+   label('Analysis'),workspace.slice(6,9).map(k=>navButton(k)),label('Monitor'),workspace.slice(9,12).map(k=>navButton(k)),navButton('feedReview'));
   sidebar.replaceChildren(links,div('side-end',navButton('settings')));links.scrollTop=position;
  }
  const find=input(innerWidth<1170?'Search news…':'Search news, topics, sources…',state.filters.query||'');
@@ -178,7 +192,7 @@ function sourcePanel(){
  const summary='Open sources · '+(total?num(up)+' of '+num(total)+' online · '+bands.map(b=>b.title).join(' · '):'No enabled feeds');
  const control=hint(el('button','source-body',line,span('segments',bands)),summary);
  control.setAttribute('aria-label',summary);
- return div('panel source-panel',panelHead('sources','Source health',tool('arrow','Manage sources',()=>navigate('sources'))),
+ return div('panel source-panel',panelHead('sources','Source health',reviewFeedsLink()),
   action(control,()=>navigate('sources')));
 }
 function activityPanel(){

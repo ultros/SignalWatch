@@ -31,7 +31,7 @@ CloseApplications=no
 OutputDir=..\artifacts\installer
 
 [Messages]
-WelcomeLabel2=This installs [name/ver] for your Windows account. Setup includes .NET and uses the Microsoft Edge WebView2 Runtime.%n%nNews and settings stay in a separate local database. New libraries are encrypted. For an older library, enable encryption in Settings. Weekly online registration is optional. Uninstalling leaves your data in place. Stop registration in Settings before uninstalling to request deletion.
+WelcomeLabel2=Before upgrading, back up your library. The new database format requires version 1.6 or later. Setup includes .NET and uses Microsoft Edge WebView2.%n%nDaily discovery contacts public publishers and queues feeds for review. Turn it off under Feed review. New libraries are encrypted. Registration is optional. Stop it before uninstalling to request deletion. Uninstall keeps local data.
 SetupAppRunningError=Please exit %1 from the Windows notification area before installing this update.%n%nClick OK to try again or Cancel to leave Setup.
 UninstallAppRunningError=Please exit %1 from the Windows notification area before uninstalling.%n%nClick OK to try again or Cancel to leave Uninstall.
 

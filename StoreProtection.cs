@@ -82,10 +82,12 @@ public sealed partial class Store
         cmd.ExecuteNonQuery();
         CreateWorkspace(cmd);
         CreateHistory(cmd);
+        CreateFeedReview(cmd);
         foreach (var (table, limit, _) in RestoreTables)
             ImportTable(source, cmd, table, limit, deadline, sourceTx);
         cmd.Parameters.Clear();
         CheckRetainedCount(cmd);
+        CheckFeedReview(cmd);
         cmd.CommandText = "INSERT INTO preferences(id,json) VALUES(1,$json)";
         cmd.Parameters.AddWithValue("$json", System.Text.Json.JsonSerializer.Serialize(ReadPreferences(source, sourceTx)));
         cmd.ExecuteNonQuery();

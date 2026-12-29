@@ -2,17 +2,19 @@
 
 A Windows news monitor for emerging technology, cybersecurity, biosecurity, hardware and related fields. SignalWatch collects public RSS and Atom feeds, ranks stories locally and shows which topics are gaining coverage across publishers.
 
-**[Download the Windows x64 installer](https://github.com/ultros/SignalWatch/releases/download/v1.5.1/SignalWatch-1.5.1-win-x64-Setup.exe)** · [Releases and SHA-256 checksums](https://github.com/ultros/SignalWatch/releases) · [License](LICENSE) · [Quality and security review](docs/QUALITY.md)
+**[Download the Windows x64 installer](https://github.com/ultros/SignalWatch/releases/download/v1.6.0/SignalWatch-1.6.0-win-x64-Setup.exe)** · [Releases and SHA-256 checksums](https://github.com/ultros/SignalWatch/releases) · [License](LICENSE) · [Quality and security review](docs/QUALITY.md)
 
-**New in 1.5.1** · [208 built-in feeds](docs/FEEDS.md) · [Top 100 additions](docs/NEXT-100.md) · [Privacy](PRIVACY.md) · [Store edition](packaging/store/README.md) · [Registration server](registration-server/README.md)
+**New in 1.6.0** · [Feed discovery and approval](docs/FEED-REVIEW.md) · [208 built-in feeds](docs/FEEDS.md) · [Top 100 additions](docs/NEXT-100.md) · [Privacy](PRIVACY.md) · [Store edition](packaging/store/README.md) · [Registration server](registration-server/README.md)
 
 **Upgrading an existing library?** Go to **Sources → Feed directory → Add all** to add the missing publishers. Filter by field to add a smaller selection. Disabled feeds stay off. This action can restore previously removed feeds.
 
-**Before upgrading from 1.4 or earlier**, use File → Save compressed backup and exit the tray app. The first launch upgrades the library to schema 3. Earlier versions cannot open that format. Keep the pre-upgrade backup if you may need to downgrade.
+**Back up before upgrading.** Use **Settings → Password backup** in 1.5.x or **File → Save compressed backup** in earlier versions, then exit the tray app. The first launch upgrades the library to schema 4. Keep your original backup if you might return to an older version.
 
 ![Full-screen SignalWatch dashboard with the peak story score, global coverage, rising topics and ranked news](docs/overview.png)
 
 ## Explore, investigate and review
+
+- **Feed review** finds publisher-advertised feeds in rotating daily batches. Preview stories, check overlap and quality, then approve, dismiss or recheck each candidate. Review failing publishers separately and confirm any replacement before the original source is paused. Open **Tools → Feed review** to manage this feature. Discovery contacts [additional public sites](docs/FEED-REVIEW.md#additional-publisher-pages) by default and can be turned off.
 
 - **Discovery** surfaces an unfamiliar topic, new combinations of fields, linked coverage and recurring questions. Story paths estimate relationships by title similarity, timing and sources. Separate websites may share reporting. Review the original articles before treating them as independent.
 - **Notebook** records conflicting claims with resolution notes, tracks promises and possible follow-ups, scores predictions after you record the outcome and builds dated hardware milestones. Use the notebook icon on an article or its context menu. These checks use indexed articles, so an absent follow-up does not establish that a promise was broken.

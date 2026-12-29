@@ -2,12 +2,12 @@
 
 ## Direct installer
 
-The 1.5.1 installer, SignalWatch.exe and SignalWatch.dll use the dedicated **SignalWatch Local Signing** identity with SHA-256 and an RFC 3161 timestamp. This self-signed identity is intended for local testing. Windows can report an unknown publisher, an untrusted certificate chain or a policy block. Setup does not add certificates to Windows trust stores. Keep signing keys outside the repository, the installer and all hosting accounts.
+The 1.6.0 installer, SignalWatch.exe and SignalWatch.dll use the dedicated **SignalWatch Local Signing** identity with SHA-256 and an RFC 3161 timestamp. This self-signed identity is intended for local testing. Windows can report an unknown publisher, an untrusted certificate chain or a policy block. Setup does not add certificates to Windows trust stores. Keep signing keys outside the repository, the installer and all hosting accounts.
 
 Download the setup file and the adjacent checksum from [Releases](https://github.com/ultros/SignalWatch/releases). In PowerShell, from their folder, check the files before installing.
 
 ```powershell
-$file = '.\SignalWatch-1.5.1-win-x64-Setup.exe'
+$file = '.\SignalWatch-1.6.0-win-x64-Setup.exe'
 $expected = (Get-Content -LiteralPath "$file.sha256").Split(' ')[0]
 if ((Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash -ne $expected) { throw 'Checksum mismatch' }
 Get-AuthenticodeSignature -LiteralPath $file | Format-List Status, StatusMessage, SignerCertificate, TimeStamperCertificate
@@ -32,7 +32,7 @@ For trusted direct distribution, use a publicly trusted code-signing provider. T
 
 ```powershell
 .\Publish.ps1 -AzureMetadata $metadataPath -AzureDlib $x64DlibPath
-signtool verify /pa /v .\artifacts\installer\SignalWatch-1.5.1-win-x64-Setup.exe
+signtool verify /pa /v .\artifacts\installer\SignalWatch-1.6.0-win-x64-Setup.exe
 ```
 
 ## Store distribution

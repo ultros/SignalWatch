@@ -36,6 +36,9 @@ internal sealed partial class Dashboard
         }
         if (!_verify && !_scanning && Monitoring.Due(_config, now, _retryAfter == default ? null : _retryAfter))
             _ = ScanAsync();
+        if (!_verify && !_scanning && !_sharing && !_feedReviewBusy && now>=_nextDiscoveryAttempt &&
+            !ProtectionBlocked && FeedEvaluation.Due(_config,now))
+            _ = RunDiscoveryAsync(automatic:true);
     }
 
     private async Task ScanAsync(string? only = null, IReadOnlySet<string>? added = null)
@@ -189,6 +192,7 @@ internal sealed partial class Dashboard
             if (generation == _version && !_quitting)
             {
                 Post(json);
+                SendFeedReview(sources);
                 // Reading and favoriting do not change ranking. Replay changes made
                 // during analysis so an older snapshot cannot undo the user's click.
                 foreach (var ((op, url), value) in _feedback)

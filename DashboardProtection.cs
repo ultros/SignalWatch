@@ -6,7 +6,7 @@ internal sealed partial class Dashboard
     private string? _protectionError;
     private bool _protectionWorking;
     private bool ProtectionBlocked => _scanning || _checking || _refreshCount > 0 || _previewing > 0 ||
-        _historyBusy || _backingUp || _restoring || _quitting;
+        _historyBusy || _feedReviewBusy || _backingUp || _restoring || _quitting;
 
     private void SendProtection()
     {

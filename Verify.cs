@@ -270,6 +270,57 @@ internal sealed partial class Dashboard
         await Check("directory field filter","popup.querySelectorAll('.directory-line').length===directoryCache.filter(s=>s.group==='Hardware').length");
         await Js("closeDialog();let pubSearch=$('.source-filters input');pubSearch.value='CyberScoop';pubSearch.oninput()");
         await Check("sources search", "$('.source-table tbody')?.children.length===1");
+        await Js("$('.fr-open').click()");
+        await Check("feed review page and navigation", "state.page==='feedReview' && !!$('.fr-run') && !!$('.nav[data-page=feedReview]')");
+        await Js("$('.fr-page').click()");
+        await Check("custom publisher page dialog","popup.open && !!$('#fr-url')");
+        await Js("$('#fr-url').value='javascript:alert(1)'; $('.fr-submit').click()");
+        await Check("unsafe publisher page refused","popup.open && !!$('#fr-url')");
+        await Js("closeDialog()");
+        if (Environment.GetCommandLineArgs().Contains("--live") || Environment.GetCommandLineArgs().Contains("--discover-feeds"))
+        {
+            var originals=_store.Sources().Select(s=>s.Url).ToArray();
+            await RunDiscoveryAsync();
+            var reviewed=_store.Candidates();
+            if (!_store.Sources().Select(s=>s.Url).SequenceEqual(originals))
+                throw new Exception("Discovery changed subscriptions.");
+            Log($"PASS discovery leaves subscriptions unchanged. {reviewed.Count(c=>c.Status=="ready")} ready of {reviewed.Length} candidates.");
+            if (reviewed.Any(c=>c.Status=="ready"))
+            {
+                await Check("feed review inbox", "!!$('.fr-card .fr-preview') && !$('.fr-run').disabled");
+                await Shot("feed-review");
+                await Js("$('.fr-card .fr-preview').click()");
+                await Check("text-only feed preview","popup.open && !!popup.querySelector('.fr-headlines') && !popup.querySelector('a,iframe,img,script')");
+                await Js("popup.querySelector('.fr-approve').click()");
+                await Check("approval asks before changing subscriptions","popup.open && !!$('.fr-confirm')");
+                await Js("closeDialog()");
+                // Exercise a failing source in the isolated test profile without contacting it.
+                var sample=new Source("Example offline publisher","https://example.org/missing.xml",
+                    reviewed.First(c=>c.Status=="ready").Group);
+                _store.SaveSource(sample);
+                try
+                {
+                    foreach(var hours in new[]{-48,-24,0})
+                        _store.Ingest(new FetchResult(sample with {Checked=DateTimeOffset.UtcNow.AddHours(hours), Error="Publisher returned HTTP 410."},[]));
+                    await RefreshAsync();
+                    await Js("document.querySelector('[data-fr-tab=failures]').click()");
+                    await Check("three failed checks flag a dead publisher", "main.innerText.includes('Likely dead') && !!$('.fr-replace')");
+                    await Js("$('.fr-replace').click()");
+                    await Check("replacement requires confirmation", "!!$('.fr-confirm') && !!$('.fr-previous') && !!$('.fr-new')");
+                    await Js("closeDialog()");
+                    if (!_store.Sources().Any(s=>s.Url==sample.Url && s.Enabled))
+                        throw new Exception("Cancelled replacement affected the source.");
+                }
+                finally
+                {
+                    _store.RemoveSource(sample.Url);
+                    await RefreshAsync();
+                }
+            }
+        }
+        await Js("document.querySelector('[data-fr-tab=failures]').click()");
+        await Check("failure review tab", "document.querySelector('[data-fr-tab=failures]').getAttribute('aria-pressed')==='true'");
+        await Js("document.querySelector('[data-fr-tab=inbox]').click();navigate('sources')");
         if (Environment.GetCommandLineArgs().Contains("--live"))
         {
             var lastScan = _config.LastRun;

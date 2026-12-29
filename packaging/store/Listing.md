@@ -13,6 +13,8 @@ The Plus edition is a one-time purchase. It adds two tools to the features in th
 - **Historical replay** rebuilds a past view from the stories SignalWatch had collected by your chosen date. Find early sources and compare what was visible then with what you know today.
 - **Publisher impact** recalculates the rankings without a publisher you select. Compare the changes while keeping the actual source and all your stories intact.
 
+Review newly discovered feeds, compare sample headlines, and approve or dismiss each suggestion. Spot failing publishers and check related sources before confirming any replacement.
+
 Keep a personal workspace with saved articles, keyword categories, a forecast journal and follow-up reminders. Explore an interactive coverage map, compare related fields and review the articles behind a trend. Create a Top 5 infographic or export evidence for further research.
 
 Choose how often SignalWatch checks your feeds. Minimize it to the notification area, mute a topic or snooze pop-ups. Enable Windows-account encryption for your library and save portable, password-protected backups.

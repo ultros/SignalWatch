@@ -338,6 +338,7 @@ internal sealed partial class Dashboard : Form
             throw;
         }
         if (_ready && _config.ScalePercent!=settings.ScalePercent) _view.ZoomFactor=settings.ScalePercent/100d;
+        if (!settings.Automatic || !settings.DiscoverFeeds) _automaticReview?.Cancel();
         _config = settings;
         TopMost = settings.Topmost && !_verify;
         _pause.Checked = !settings.Automatic;

@@ -1,7 +1,7 @@
 'use strict';
 let data,mode=2,screens=1,progress={},popupStory,toastTimer;
 const names={overview:'Overview',feed:'News feed',trend:'Emerging topics',tree:'Topic tree',hardware:'Hardware',
- discovery:'Discovery',notebook:'Notebook',review:'Review center',
+ discovery:'Discovery',notebook:'Notebook',review:'Review center',feedReview:'Feed review',
  seo:'SEO & AEO',reports:'Top 5 reports',saved:'Favorite stories',library:'My workspace',alerts:'Alerts',sources:'Sources',settings:'Settings'};
 let state={page:'overview',mapRange:7,tab:'top',filters:{},limit:50,seo:'keywords',trend:'all',tree:'Cybersecurity'};
 const main=$('#main'),popup=$('#popup');
@@ -86,7 +86,7 @@ function render(){
  shell();
  const pages={overview,library:workspacePage,feed:feedPage,saved:feedPage,hardware:feedPage,tree:topicTree,trend:trendsPage,
   seo:seoPage,reports:window.reportPage,alerts:alertsPage,sources:sourcesPage,settings:settingsPage,
-  notebook:notebookPage,discovery:discoveryPage,review:reviewPage};
+  notebook:notebookPage,discovery:discoveryPage,review:reviewPage,feedReview:feedReviewPage};
  main.replaceChildren(pages[state.page]());
  main.setAttribute('aria-label',names[state.page]);enhanceAccess();
  for(const [key,y] of scrolls){

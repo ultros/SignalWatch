@@ -118,6 +118,12 @@ Check(profiles.SequenceEqual(["https://infosec.exchange/@news", "https://x.com/n
     "https://github.com/newsroom", "https://youtube.com/@newsroom"]), "Navigation profiles");
 var many = string.Concat(Enumerable.Range(1, 100).Select(i => $"<item><title>{i}</title><link>/{i}</link></item>"));
 Check(Parse($"<rss><channel>{many}</channel></rss>").Count == 80, "Per-feed story cap");
+var longStory = Parse($"<feed><entry><title>{new string('a', 322)}</title><summary>{new string('a', 1598)}🌐 extra</summary>" +
+    "<link href='/news'/></entry></feed>").Single();
+Check(longStory.Title == new string('a', 319) + "…" && longStory.Summary == new string('a', 1598) + "…",
+    "Stored story bounds or truncated surrogate pair");
+var encodedControl = Parse("<feed><entry><title>Report&amp;#1;ready</title><link href='/today'/></entry></feed>").Single();
+Check(!encodedControl.Title.Any(char.IsControl), "Decoded control character in stored headline");
 foreach (var excessive in new[] {
     "<feed>" + new string(' ', 4 * 1024 * 1024) + "</feed>",
     "<feed>" + string.Concat(Enumerable.Repeat("<a>", 70)) + string.Concat(Enumerable.Repeat("</a>", 70)) + "</feed>",
@@ -178,6 +184,7 @@ using (var transport = new HttpClient(new FakePublisher(_ => new(HttpStatusCode.
     }
     catch (HttpRequestException) { }
 }
+await DiscoveryChecks.RunAsync();
 Console.WriteLine("Offline feed checks passed.");
 if (args.Contains("--live"))
 {

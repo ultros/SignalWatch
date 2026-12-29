@@ -132,15 +132,29 @@ try
     });
     Check(inserted == 250 && store.Stories().Count == 253, "overlapping writes insert each URL once");
 
-    // Recreate the exact pre-workspace schema on this populated test archive.
+    // Recreate each shipped schema on this populated test archive.
+    var v3Archive = Path.Combine(folder.FullName, "v3.sqlite.gz");
+    var v2Archive = Path.Combine(folder.FullName, "v2.sqlite.gz");
     using (var legacy = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = dbPath }.ToString()))
     {
         legacy.Open();
         using var cmd = legacy.CreateCommand();
         cmd.CommandText = """
+            DROP TABLE feed_candidates;
+            DROP TABLE feed_failures;
+            PRAGMA user_version=3;
+            """;
+        cmd.ExecuteNonQuery();
+        store.Backup(v3Archive);
+        cmd.CommandText = """
             DROP TABLE revisions;
             DROP TABLE rating_times;
             DROP INDEX source_publications;
+            PRAGMA user_version=2;
+            """;
+        cmd.ExecuteNonQuery();
+        store.Backup(v2Archive);
+        cmd.CommandText = """
             DROP TABLE workspace_stories;
             DROP TABLE workspace_terms;
             DROP TABLE workspace_categories;
@@ -202,6 +216,7 @@ try
         && kept.Excluded.Single() == item.Url && kept.Keywords.Single() == term, "category edits, links and overrides survive reload");
 
     var archive = Path.Combine(folder.FullName, "backups", "snapshot.sqlite.gz");
+    store.RecordCandidates([FeedReviewChecks.Candidate(now)]);
     store.Backup(archive);
     foreach (string suffix in new[] { "", "-wal", "-shm", "-journal" })
     {
@@ -237,10 +252,20 @@ try
     store.RestoreBackup(safety);
     Check(store.Settings().IntervalHours == 24 && store.Workspace().Categories.Single().Id == extra &&
         !store.Stories().Single(s => s.Url == item.Url).Saved, "automatic backup restores exact pre-restore state");
+    foreach (var prior in new[] { v3Archive, v2Archive })
+    {
+        store.RecordCandidates([FeedReviewChecks.Candidate(now)]);
+        store.Ingest(new(checkedSource with { Error="Unavailable", Checked=now.AddSeconds(1) }, []));
+        store.RestoreBackup(prior);
+        Check(store.Candidates().Length == 0 && store.FeedFailures().Length == 0 && store.Stories().Count == 253 &&
+            store.Stories().Single(s => s.Url == item.Url).Saved && store.Settings().Muted.Single()=="AI" &&
+            WithoutHealth(store.Sources().Single()) == checkedSource,
+            "exact older snapshot clears review state and keeps prior content " + Path.GetFileName(prior));
+    }
     store.RestoreBackup(oldArchive);
     Check(store.Settings().IntervalHours == 12 && store.Stories().Count == 253 &&
         store.Workspace() is { Categories.Length: 0, StarredTerms.Length: 0 } &&
-        store.SaveCategory(0, "New", 1) > 0, "legacy v1 snapshot restores to a writable v2 workspace");
+        store.SaveCategory(0, "New", 1) > 0, "legacy v1 snapshot restores to a writable v4 library");
 
     var safetyCount = Directory.GetFiles(folder.FullName, "SignalWatch-before-restore-*.sqlite.gz").Length;
     var candidate = Path.Combine(folder.FullName, "candidate.gz");
@@ -291,7 +316,25 @@ try
     RejectArchive(bytes, "bad gzip checksum");
     Array.Fill<byte>(bytes, 0xff, bytes.Length - 4, 4);
     RejectArchive(bytes, "oversized declared output");
-    RejectEdit("PRAGMA user_version=4", "future schema");
+    RejectEdit("PRAGMA user_version=5", "future schema");
+    RejectEdit("UPDATE feed_candidates SET origin='https://different.org/'", "unrelated review publisher");
+    RejectEdit("UPDATE feed_candidates SET origin='https://example.org/account/login'", "sensitive discovery address");
+    RejectEdit("UPDATE feed_candidates SET url_key='mismatch'", "forged review key");
+    RejectEdit("UPDATE feed_candidates SET status='approved'", "unsupported approval state");
+    RejectEdit("UPDATE feed_candidates SET quality=101", "impossible feed quality");
+    RejectEdit("UPDATE feed_candidates SET fingerprints='[\"invalid\"]'", "invalid feed fingerprint");
+    RejectEdit("UPDATE feed_candidates SET headlines='[\"a\",\"b\",\"c\",\"d\"]'", "excess sample headlines");
+    RejectEdit("UPDATE feed_candidates SET checked_at=3155378975999999999", "future discovery timestamp");
+    RejectEdit("INSERT INTO feed_failures SELECT url,1,1,2 FROM sources", "failure for healthy source");
+    RejectEdit("UPDATE sources SET error='test',checked_at=2; INSERT INTO feed_failures SELECT url,1,3,2 FROM sources",
+        "failure streak in reverse chronological order");
+    RejectEdit(@"UPDATE preferences SET json='{""DiscoveryCursor"":2001}'", "invalid discovery cursor");
+    RejectEdit(@"UPDATE preferences SET json='{""LastDiscovery"":""9999-12-31T23:59:59Z""}'", "future discovery schedule");
+    RejectEdit("""
+        WITH RECURSIVE ids(n) AS (VALUES(1) UNION ALL SELECT n+1 FROM ids WHERE n<400)
+        INSERT INTO feed_candidates SELECT 'https://example.org/rss'||n,origin,name,category,quality,entries,latest,
+            status,reason,headlines,checked_at,fingerprints,updated_at,'example.org/rss'||n FROM feed_candidates,ids
+        """, "too many active review candidates");
     RejectEdit("CREATE TRIGGER unknown AFTER INSERT ON stories BEGIN SELECT 1; END", "unexpected trigger");
     RejectEdit("DROP INDEX stories_newest", "missing index");
     RejectEdit("UPDATE workspace_stories SET story_id=story_id+2000000", "broken foreign key");
@@ -328,6 +371,7 @@ try
         Directory.GetFiles(folder.FullName, ".restore-*").Length == 0 &&
         Directory.GetFiles(folder.FullName, ".backup-*").Length == 0,
         "restored data survives reopen and staging files are removed");
+    FeedReviewChecks.Run(folder.FullName, Check);
     ProtectionChecks.Run(folder.FullName, Check);
     var securePath=Path.Combine(folder.FullName,"fresh.sqlite");
     var clean=new Store(securePath,[source],encryptNew:true);

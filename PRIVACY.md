@@ -1,6 +1,6 @@
 # SignalWatch privacy notice
 
-Effective December 29, 2026 · Applies to SignalWatch and SignalWatch Plus 1.5.1
+Effective December 29, 2026 · Applies to SignalWatch and SignalWatch Plus 1.6.0
 
 SignalWatch is published by Jesse Lee Shelley ([ultros](https://github.com/ultros)). The application monitors public news feeds and analyzes them on your computer.
 
@@ -11,6 +11,8 @@ SignalWatch stores feed addresses, stories, reading status, watch and mute rules
 Unmarked stories normally expire after 120 days. Saved, manually filed and rated items can persist longer. Notebook excerpts and personal settings remain until removed. Local recovery copies and password backups can contain prior versions of deleted entries. Exports, screenshots and older plain backups are separate files. Avoid sensitive personal information in notes, feed addresses or exports.
 
 ## Network requests
+
+- Daily feed discovery is on by default while automatic scans are enabled. It contacts enabled publishers and [selected public sites](docs/FEED-REVIEW.md#additional-publisher-pages) and may request candidate feed samples before you decide to subscribe. Discovery probes do not download article pages, images or social profiles. Candidate addresses, publisher names, headline samples, comparison hashes, decisions and failure records are kept in the local library and its backups. Turn off **Automatic discovery** in **Feed review** to stop background checks. Manual checks and approval still contact the selected publishers.
 
 - Enabled public feeds and selected publisher pages receive normal HTTPS requests including the requesting IP address and application headers. New libraries enable [208 public sources](docs/FEEDS.md) by default. Existing libraries keep their selections until you add or restore sources. A bulk addition can contact many publishers during the same scan. Publisher pages are used to discover public profile links. A link can represent a publisher rather than an article's author. No account login or private social profile access is required.
 - Pause scans in Settings, disable individual sources or exit from the tray to stop collection. Opening a confirmed external link uses your browser and the site's own privacy practices.

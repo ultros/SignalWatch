@@ -17,7 +17,11 @@ internal static class ProtectionChecks
         var now = DateTimeOffset.UtcNow;
         var item = new Story("https://example.org/privacy", marker, marker, source.Name, source.Url, now, now, []);
         db.Ingest(new FetchResult(source, [item]));
-        db.SaveSettings(new Preferences { WatchTerms = [marker] });
+        var candidate = FeedReviewChecks.Candidate(now) with { Name=marker };
+        db.RecordCandidates([candidate]);
+        db.DismissCandidate(candidate.Url,true);
+        db.Ingest(new(source with { Error="Unavailable", Checked=now },[]));
+        db.SaveSettings(new Preferences { WatchTerms = [marker], LastDiscovery=now, DiscoveryCursor=12, DiscoverFeeds=false });
         db.SaveCategory(0, "A test category", 1);
         db.Backup(legacy);
 
@@ -44,6 +48,10 @@ internal static class ProtectionChecks
         db.EnableEncryption(mobile, secret);
         check(db.IsEncrypted && Store.NeedsPassword(mobile) && !Contains(mobile) &&
             !Contains(path) && File.Exists(path + ".dpapi"), "encrypted activation and verified portable backup");
+        check(db.Candidates() is [{ Status:"dismissed", Name:marker }] && db.FeedFailures().Single().Error=="Unavailable",
+            "encryption migration preserves dismissals and source failure counts");
+        db.DismissCandidate(candidate.Url,false);
+        db.Ingest(new(source with { Checked=now.AddMinutes(1) },[]));
         db.SaveSettings(new Preferences { WatchTerms = [marker, "After protection"] });
         check(!Contains(path) && !Contains(path + "-wal") && !Contains(path + ".dpapi"),
             "protected database and WAL contain no test marker");
@@ -63,8 +71,13 @@ internal static class ProtectionChecks
         var safety = db.RestoreBackup(mobile, secret);
         check(safety.EndsWith(".swr") && db.Settings().WatchTerms.Single() == marker && db.IsEncrypted,
             "password restore preserves local encryption and protects safety copy");
+        check(db.Candidates() is [{ Status:"dismissed", Headlines:["A headline"] }] &&
+            db.FeedFailures() is [{ Failures:1 }] && db.Settings() is { DiscoveryCursor:12,DiscoverFeeds:false } &&
+            db.Settings().LastDiscovery==now, "portable backup retains feed review, scheduling and health records");
         db.RestoreBackup(safety);
         check(db.Settings().WatchTerms.Length == 2, "local protected safety copy restores earlier state");
+        check(db.Candidates() is [{ Status:"weak" }] && db.FeedFailures().Length==0,
+            "protected safety copy rolls back restored feed decisions and failure history");
         db.RestoreBackup(legacy);
         check(db.IsEncrypted && db.Settings().WatchTerms.Single() == marker && !Contains(path),
             "legacy restore stays encrypted");

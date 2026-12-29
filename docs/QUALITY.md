@@ -1,6 +1,10 @@
-# SignalWatch 1.5.1 release review
+# SignalWatch 1.6.0 release review
 
 This review extends the [1.4 results](https://github.com/ultros/SignalWatch/blob/v1.4.0/docs/QUALITY.md). Some checks use simulated events and an isolated local profile. The desktop verifier exercises the free edition and separately exposes Plus screens in the test profile only.
+
+## Feed review in 1.6.0
+
+The [feed review workflow](FEED-REVIEW.md) adds daily publisher discovery, text-only previews, scoring, overlap detection and opt-in replacement. Tests cover 35 discovery and decision checks, guarded publisher redirects, timeouts, parsing, dismissals, isolated migration, concurrent approval and atomic replacement. The desktop verifier checks that discovery leaves monitored subscriptions unchanged. The dead-feed time threshold uses simulated failure dates. Source quality is an estimate, independent of publisher reputation.
 
 ## Expanded coverage in 1.5.1
 
@@ -59,7 +63,7 @@ Other checks cover the [208 included feeds](FEEDS.md), the [registration service
 
 Use backups you trust. Restoring another person's library can change which feeds your computer requests. Password backups use AES-GCM with PBKDF2-HMAC-SHA256 and a random salt, with 600,000 iterations. Files with Windows-account protection require access to the original account's keys. Protect exports, previous plaintext archives, screenshots and any other copies separately. Keep an offline password backup and test it on another Windows installation.
 
-The importer handles database schemas 1 through 3. Compressed and expanded snapshot data must each fit in 512 MiB. Limits include 2,000 feeds, 500,000 stories, 50,000 retained stories, 20,000 notices, 2,000 categories, 20,000 linked terms, 100,000 story links, 500,000 revisions and 50,000 rating timestamps. Very large libraries can exceed these limits. Verify a recovery copy before changing or retiring a system.
+The importer handles database schemas 1 through 4. The newest format adds up to 400 active findings, 1,000 dismissals and 2,000 failure records. Compressed and expanded snapshot data must each fit in 512 MiB. Limits include 2,000 feeds, 500,000 stories, 50,000 retained stories, 20,000 notices, 2,000 categories, 20,000 linked terms, 100,000 story links, 500,000 revisions and 50,000 rating timestamps. Very large libraries can exceed these limits. Verify a recovery copy before changing or retiring a system.
 
 Restore validates the schema and integrity, checks disk space, saves a safety copy and copies checked data in a transaction. It preserves the Windows startup preference. See [SQLite's guidance on untrusted database files](https://www.sqlite.org/security.html).
 

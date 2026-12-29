@@ -36,6 +36,7 @@ internal sealed partial class Dashboard
 #endif
                 break;
             case "scan": await ScanAsync(); break;
+            case "feedReview": await FeedReviewCommandAsync(data, Read("action",32)); break;
             case "share": SetSharing(!_sharing); break;
             case "registration": await RegisterAsync(Read("action",32)); break;
             case "storeStartup": await StoreStartupAsync(); break;

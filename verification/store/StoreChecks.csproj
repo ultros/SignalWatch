@@ -11,6 +11,7 @@
     <Compile Include="../../NotebookModels.cs" />
     <Compile Include="../../Models.cs" />
     <Compile Include="../../HistoryStore.cs" />
+    <Compile Include="../../FeedReviewStore.cs" />
     <Compile Include="../../Store.cs" />
     <Compile Include="../../BackupRestore.cs" />
     <Compile Include="../../WorkspaceStore.cs" />

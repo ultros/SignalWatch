@@ -126,6 +126,7 @@ function publisherActions(name){
 function sourceActions(s,remove){
  return [{heading:s.name},choice(s.enabled?'Pause this source':'Enable this source','sources',()=>send('toggle',{url:s.url})),
   ...(s.enabled?[choice('Check this feed now','refresh',()=>send('scanOne',{url:s.url}))]:[]),
+  ...(s.enabled?[choice('Find related feeds','feedReview',()=>{navigate('feedReview');send('feedReview',{action:'find',url:s.url})})]:[]),
   choice('Open feed…','external',()=>send('open',{url:s.url})),copyChoice('Copy feed address',s.url),
   null,...termActions(s.name).slice(1,3),muteChoice(s.name),
   null,choice('Remove source…','trash',()=>remove(s),{danger:true})];
@@ -144,6 +145,7 @@ function pageActions(page){
  const actions={
   feed:choice('Find stories','search',()=>handleMenu({command:'find'})),
   sources:choice('Add feed…','plus',addSource),
+  feedReview:choice('Discover new feeds','refresh',()=>{navigate('feedReview');send('feedReview',{action:'run'})}),
   alerts:choice('Mute a term…','mute',()=>askTerm('mute')),
   tree:choice('Watch a term…','watch',()=>askTerm('watch')),
   settings:choice('Check for updates…','refresh',()=>send('checkUpdates')),

@@ -56,6 +56,7 @@ function showGuide(){
   title('3. Tune your results',3),muted('Rate stories to adjust local ranking. Mute a subject to silence its notifications without removing coverage.'),
   title('4. Organize coverage',3),muted('Right-click a story to add it to Favorites or a user category. Right-click a topic or selected text to link a keyword. My workspace shows your collections and the reasons articles match.'),
   title('5. Share a report',3),muted('Create a Top 5 infographic or export stories to CSV. Check source claims before sharing.'),
+  title('6. Review new feeds',3),muted('Open Feed review to check new recommendations and failing sources. Approval runs a fresh check. Replacing a failing source pauses it and keeps your saved stories.'),
   div('wrap',btn('Keyboard shortcuts',null,showKeys),externalButton('Online guide','guide')));
 }
 function showKeys(){

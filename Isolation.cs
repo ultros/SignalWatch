@@ -26,6 +26,7 @@ internal sealed partial class Dashboard
             ["reports.js"] = "text/javascript", ["menu.js"] = "text/javascript",
             ["discovery.js"] = "text/javascript", ["discovery.css"] = "text/css",
             ["notebook.js"] = "text/javascript", ["notebook.css"] = "text/css",
+            ["feed-review.js"] = "text/javascript", ["feed-review.css"] = "text/css",
             ["protection.js"] = "text/javascript", ["review.js"] = "text/javascript",
             ["review.css"] = "text/css", ["feed-directory.json"] = "application/json"
         };

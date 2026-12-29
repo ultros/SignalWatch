@@ -131,12 +131,19 @@ public static partial class Feeds
 
     // Accept an explicit transport for offline redirect and cache validation tests.
     internal static async Task<HttpResponseMessage> RequestAsync(HttpClient client, string url, Source? conditions,
-        CancellationToken token)
+        CancellationToken token, bool discovery = false)
     {
-        for (int hop = 0; hop <= 4; hop++)
+        Uri? origin = null;
+        for (int hop = 0; hop <= (discovery ? 2 : 4); hop++)
         {
             token.ThrowIfCancellationRequested();
             if (!ValidUrl(url)) throw new InvalidDataException("Expected a public HTTPS address on port 443.");
+            if (discovery)
+            {
+                origin ??= new Uri(url);
+                if (!DiscoveryUrl(url) || !SamePublisher(origin, new Uri(url)))
+                    throw new InvalidDataException("Discovery requires a public publisher URL.");
+            }
             using var request = new HttpRequestMessage(HttpMethod.Get, url);
             request.Headers.UserAgent.ParseAdd(Agent);
             if (conditions != null && conditions.Url == url)
@@ -158,7 +165,9 @@ public static partial class Feeds
                     throw new HttpRequestException($"Publisher returned HTTP {(int)response.StatusCode}.");
                 if (target.OriginalString.Length > 4096 || UnsafeLinkText(target.OriginalString))
                     throw new InvalidDataException("Invalid redirect location.");
-                var next = new Uri(request.RequestUri!, target);
+                var next = origin == null ? new Uri(request.RequestUri!, target) :
+                    DiscoveryReference(request.RequestUri!, target.OriginalString)
+                        ?? throw new InvalidDataException("Discovery cannot follow this redirect.");
                 // Validators belong only to the resource that issued them.
                 conditions = null;
                 url = next.AbsoluteUri;
@@ -269,6 +278,10 @@ public static partial class Feeds
     }
 
     internal static List<Story> Parse(Source source, Uri feed, Stream body, DateTimeOffset now, CancellationToken token)
+        => Parse(source, feed, body, now, token, out _, probe: false);
+
+    private static List<Story> Parse(Source source, Uri feed, Stream body, DateTimeOffset now,
+        CancellationToken token, out string name, bool probe)
     {
         var root = ReadEnvelope(body, token);
         var channel = root.Name.LocalName switch
@@ -280,8 +293,18 @@ public static partial class Feeds
 
         var parser = LocalParser(token, navigationOnly: false);
         var common = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var link in Links(channel, allowProfile: true).Take(64)) AddProfile(common, link.Value);
-        FeedText(parser, channel, common, "description", "subtitle");
+        name = source.Name;
+        if (probe)
+        {
+            var metadata = root.Name.LocalName == "RDF"
+                ? root.Elements().FirstOrDefault(e => e.Name.LocalName == "channel") ?? root : channel;
+            name = DiscoveredName(FeedText(parser, metadata, null, "title"), feed);
+        }
+        else
+        {
+            foreach (var link in Links(channel, allowProfile: true).Take(64)) AddProfile(common, link.Value);
+            FeedText(parser, channel, common, "description", "subtitle");
+        }
         var urls = new HashSet<string>(StringComparer.Ordinal);
         var stories = new List<Story>();
         var count = 0;
@@ -296,17 +319,20 @@ public static partial class Feeds
                 && Uri.TryCreate(id.Value.Trim(), UriKind.Absolute, out _))
                 url = ArticleLink(id, feed, id.Value.Trim());
             if (url == null || urls.Contains(url)) continue;
-            var profiles = new HashSet<string>(common, StringComparer.OrdinalIgnoreCase);
+            var profiles = probe ? null : new HashSet<string>(common, StringComparer.OrdinalIgnoreCase);
             var title = FeedText(parser, entry, profiles, "title");
             if (title.Length == 0) continue;
             urls.Add(url);
             var summary = FeedText(parser, entry, profiles, "description", "summary", "encoded", "content");
-            foreach (var author in entry.Elements().Where(x => x.Name.LocalName == "author").Take(32))
-                AddProfile(profiles, Child(author, "uri", "url"));
-            foreach (var link in Links(entry, allowProfile: true).Take(64)) AddProfile(profiles, link.Value);
+            if (profiles != null)
+            {
+                foreach (var author in entry.Elements().Where(x => x.Name.LocalName == "author").Take(32))
+                    AddProfile(profiles, Child(author, "uri", "url"));
+                foreach (var link in Links(entry, allowProfile: true).Take(64)) AddProfile(profiles, link.Value);
+            }
             var published = ParseDate(Child(entry, "pubDate", "published", "date", "updated"), now);
-            stories.Add(new(url, Shorten(title, 320), Shorten(summary, 1600), source.Name, source.Url,
-                published, now, profiles.Take(16).ToArray()));
+            stories.Add(new(url, Shorten(title, 320), Shorten(summary, 1600), name, source.Url,
+                published, now, profiles?.Take(16).ToArray() ?? []));
             if (stories.Count == 80) break;
         }
         if (count > 0 && stories.Count == 0)
@@ -350,10 +376,15 @@ public static partial class Feeds
             && date <= now ? date : now;
     }
 
-    private static string Shorten(string value, int length) => value.Length <= length ? value
-        : value[..(char.IsHighSurrogate(value[length - 1]) ? length - 1 : length)].TrimEnd() + "…";
+    private static string Shorten(string value, int length)
+    {
+        if (value.Length <= length) return value;
+        var keep = length - 1; // Include the ellipsis in the storage limit.
+        if (keep > 0 && char.IsHighSurrogate(value[keep - 1])) keep--;
+        return value[..keep].TrimEnd() + "…";
+    }
 
-    [GeneratedRegex(@"[\s\u202a-\u202e\u2066-\u2069]+")]
+    [GeneratedRegex(@"[\s\p{Cc}\u061c\u202a-\u202e\u2066-\u2069]+")]
     private static partial Regex Space();
 
     private const int MaxFieldCharacters = 24_000;
@@ -377,7 +408,7 @@ public static partial class Feeds
 
     private const string IgnoredElements = "script,style,iframe,noscript,template,object,svg,[hidden]";
 
-    private static string FeedText(HtmlParser parser, XElement entry, HashSet<string> profiles, params string[] names)
+    private static string FeedText(HtmlParser parser, XElement entry, HashSet<string>? profiles, params string[] names)
     {
         foreach (var name in names)
         {
@@ -391,7 +422,7 @@ public static partial class Feeds
 
     // Atom XHTML is real XML. Keep its links and block boundaries, and avoid
     // reinterpreting its already-decoded text nodes as markup.
-    private static string XhtmlText(XElement field, HashSet<string> profiles)
+    private static string XhtmlText(XElement field, HashSet<string>? profiles)
     {
         var text = new StringBuilder();
         void Visit(XElement parent)
@@ -404,7 +435,7 @@ public static partial class Feeds
                 if (part is not XElement element || element.Attribute("hidden") != null) continue;
                 var tag = element.Name.LocalName.ToLowerInvariant();
                 if (tag is "script" or "style" or "iframe" or "noscript" or "template" or "object" or "svg") continue;
-                if (tag == "a") AddProfile(profiles, (string?)element.Attribute("href"));
+                if (tag == "a" && profiles != null) AddProfile(profiles, (string?)element.Attribute("href"));
                 var block = tag is "p" or "br" or "li" or "div" or "h1" or "h2" or "h3";
                 if (block) text.Append(' ');
                 Visit(element);
@@ -415,14 +446,15 @@ public static partial class Feeds
         return Space().Replace(text.ToString(), " ").Trim();
     }
 
-    private static string PlainText(HtmlParser parser, string html, HashSet<string> profiles)
+    private static string PlainText(HtmlParser parser, string html, HashSet<string>? profiles)
     {
         if (string.IsNullOrWhiteSpace(html)) return "";
         html = Shorten(html, MaxFieldCharacters);
         if (!html.Contains('<')) return Space().Replace(WebUtility.HtmlDecode(html), " ").Trim();
         using var doc = parser.ParseDocument(html);
         foreach (var node in doc.QuerySelectorAll(IgnoredElements)) node.Remove();
-        foreach (var link in doc.QuerySelectorAll("a[href]")) AddProfile(profiles, link.GetAttribute("href"));
+        if (profiles != null)
+            foreach (var link in doc.QuerySelectorAll("a[href]")) AddProfile(profiles, link.GetAttribute("href"));
         foreach (var node in doc.QuerySelectorAll("p,br,li,div,h1,h2,h3"))
             node.Parent?.InsertBefore(doc.CreateTextNode(" "), node);
         return Space().Replace(doc.Body?.TextContent ?? "", " ").Trim();
