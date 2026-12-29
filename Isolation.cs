@@ -18,7 +18,7 @@ internal sealed partial class Dashboard
             ["locations.js"] = "text/javascript", ["ui.js"] = "text/javascript",
             ["charts.js"] = "text/javascript", ["pages.js"] = "text/javascript",
             ["app.js"] = "text/javascript", ["land.json"] = "application/json",
-            ["reports.js"] = "text/javascript"
+            ["reports.js"] = "text/javascript", ["menu.js"] = "text/javascript"
         };
         web.Settings.AreDefaultScriptDialogsEnabled = false;
         web.Settings.IsPasswordAutosaveEnabled = false;

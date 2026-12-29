@@ -20,6 +20,7 @@ internal sealed partial class Dashboard
                 _ready = true;
                 if (Opacity == 0) Hide();
                 await RefreshAsync();
+                SendUpdateState();
                 _clock.Start();
                 Tick();
 #if DEBUG
@@ -27,6 +28,9 @@ internal sealed partial class Dashboard
 #endif
                 break;
             case "scan": await ScanAsync(); break;
+            case "checkUpdates": await CheckUpdatesAsync(manual: true); break;
+            case "projectLink": OpenProjectLink(Read("page")); break;
+            case "accessMenu": OpenMenu(Read("key", 1)); break;
             case "min": Hide(); break;
             case "max": SetMode(_mode == 1 ? 0 : 1); break;
             case "full": SetMode(_mode == 2 ? _beforeFullscreen : 2); break;
@@ -39,7 +43,7 @@ internal sealed partial class Dashboard
                 if (settings.IntervalHours is not (1 or 12 or 24 or 168) ||
                     settings.AlertThreshold is < 0 or > 100 || settings.CooldownHours is not (1 or 6 or 12 or 24 or 168))
                     throw new ArgumentException("Invalid schedule or alert settings.");
-                Persist(settings with { WatchTerms = _config.WatchTerms, Muted = _config.Muted,
+                Persist(settings with { WatchTerms = _config.WatchTerms, Muted = _config.Muted, Updates = _config.Updates,
                     LastRun = _config.LastRun, AlertsRead = _config.AlertsRead });
                 break;
             case "watch":

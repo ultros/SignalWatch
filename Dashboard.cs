@@ -55,6 +55,7 @@ internal sealed partial class Dashboard : Form
         TopMost = !verify && _config.Topmost;
         _view = new WebView2 { Dock = DockStyle.Fill, DefaultBackgroundColor = BackColor, AllowExternalDrop = false };
         Controls.Add(_view);
+        BuildMenu();
         var menu = new ContextMenuStrip();
         menu.Items.Add("Open SignalWatch", null, (_, _) => RestoreWindow());
         menu.Items.Add("Scan now", null, async (_, _) => { if (_ready) await ScanAsync(); });
@@ -65,6 +66,11 @@ internal sealed partial class Dashboard : Form
             catch (Exception e) { Toast(e.Message); }
         };
         menu.Items.Add(_pause);
+        menu.Items.Add("Check for updates…", null, async (_, _) =>
+        {
+            RestoreWindow();
+            if (_ready) await CheckUpdatesAsync(manual: true);
+        });
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add("Exit", null, (_, _) => Quit());
         _tray = new NotifyIcon { Icon = Icon, Visible = !verify, Text = "SignalWatch", ContextMenuStrip = menu };
@@ -72,7 +78,8 @@ internal sealed partial class Dashboard : Form
         _tray.BalloonTipClicked += (_, _) =>
         {
             RestoreWindow();
-            Send(new { type = "route", page = "alerts" });
+            if (_updateBalloon) SendUpdateState(show: true);
+            else Send(new { type = "route", page = "alerts" });
         };
         _clock.Tick += (_, _) => Tick();
         Shown += async (_, _) =>
@@ -139,6 +146,11 @@ internal sealed partial class Dashboard : Form
         var screen = Screen.FromControl(this);
         if (mode == 2 && _mode != 2) _beforeFullscreen = _mode;
         _mode = mode;
+        if (_maximize != null)
+        {
+            _maximize.Text = mode == 1 ? "\uE923" : "\uE922";
+            _maximize.AccessibleName = _maximize.ToolTipText = mode == 1 ? "Restore" : "Maximize";
+        }
         Padding = new Padding(mode == 0 ? 5 : 0);
         Bounds = mode switch { 2 => screen.Bounds, 1 => screen.WorkingArea, _ => _normal };
         if (_ready) SendConfig();
@@ -176,8 +188,11 @@ internal sealed partial class Dashboard : Form
         Activate();
     }
 
-    private void Balloon(string title, string body) =>
+    private void Balloon(string title, string body)
+    {
+        _updateBalloon = false;
         _tray.ShowBalloonTip(9000, "SignalWatch · " + title, body, ToolTipIcon.Warning);
+    }
 
     private void Quit() { _quitting = true; Close(); }
     protected override void OnFormClosing(FormClosingEventArgs e)

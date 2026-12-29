@@ -25,8 +25,15 @@ internal sealed partial class Dashboard
         {
             await Task.Delay(420);
             Log(id + " " + await Js("[document.title,innerWidth,innerHeight,document.querySelector('main').scrollWidth,document.querySelector('main').innerText.substring(0,160)]"));
-            using var file = File.Create(Path.Combine(_folder, id + ".png"));
-            await browser.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png, file);
+            using var preview = new MemoryStream();
+            await browser.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png, preview);
+            preview.Position = 0;
+            using var body = Image.FromStream(preview);
+            using var window = new Bitmap(ClientSize.Width, ClientSize.Height);
+            _bar.DrawToBitmap(window, _bar.Bounds);
+            using (var graphics = Graphics.FromImage(window))
+                graphics.DrawImageUnscaled(body, _view.Left, _view.Top);
+            window.Save(Path.Combine(_folder, id + ".png"),System.Drawing.Imaging.ImageFormat.Png);
         }
         await Js("window.issues=[];window.addEventListener('error',e=>issues.push([e.message,e.filename,e.lineno]));");
         var seeded = _store.Sources().Select(s => s.Url).ToHashSet();
@@ -38,6 +45,82 @@ internal sealed partial class Dashboard
         await Task.Delay(200);
         await Js("document.querySelector('#toast').classList.remove('visible')");
         await Shot("overview");
+        if (_topMenus.Count != 6 || _view.Top != _bar.Bottom) throw new Exception("Menu layout mismatch.");
+        _topMenus["a"].PerformClick();
+        await Check("About shows the installed version", $"popup.open && popup.innerText.includes('v{ReleaseCheck.Installed}')");
+        await Shot("about");
+        await Js("closeDialog()");
+        _topMenus["h"].DropDownItems["Quick start"]!.PerformClick();
+        await Check("Help guide", "popup.open && popup.innerText.includes('Quick start')");
+        await Js("closeDialog()");
+        _topMenus["f"].DropDownItems["Add feed…"]!.PerformClick();
+        await Check("File menu opens add feed", "popup.open && popup.querySelectorAll('input').length===3");
+        await Js("closeDialog()");
+        _topMenus["e"].DropDownItems["Find stories"]!.PerformClick();
+        await Check("Edit menu focuses search", "document.activeElement.id==='search'");
+        await Js("editText('paste','SignalWatch')");
+        await Check("text insertion", "document.querySelector('#search').value==='SignalWatch'");
+        _topMenus["e"].DropDownItems["Undo"]!.PerformClick();
+        await Check("undo", "document.querySelector('#search').value===''");
+        _topMenus["e"].DropDownItems["Redo"]!.PerformClick();
+        await Check("redo", "document.querySelector('#search').value==='SignalWatch'");
+        _topMenus["e"].DropDownItems["Select all"]!.PerformClick();
+        await Check("select all", "selectedText()==='SignalWatch'");
+        await Js("editText('cut','SignalWatch')");
+        await Check("cut selection", "document.querySelector('#search').value===''");
+        _topMenus["v"].DropDownItems["Hardware"]!.PerformClick();
+        await Check("View menu navigates", "state.page==='hardware'");
+        _topMenus["t"].DropDownItems["Settings"]!.PerformClick();
+        await Check("Tools menu opens settings", "state.page==='settings' && !!document.querySelector('.update-info')");
+        await Js("settings({updateChecks:false})");
+        await Check("automatic checks disabled","!data.config.updateChecks");
+        if (_store.Settings().UpdateChecks) throw new Exception("Automatic update setting was not saved.");
+        if (Environment.GetCommandLineArgs().Contains("--check-update"))
+        {
+            var start = DateTimeOffset.UtcNow;
+            _topMenus["h"].DropDownItems["Check for updates…"]!.PerformClick();
+            await Check("Help opens manual checker","popup.open && !!popup.querySelector('.update-info')");
+            while (_checking) await Task.Delay(100);
+            await Check("manual check completed while auto disabled", "!releaseInfo.checking && releaseInfo.latest!==null && !releaseInfo.error");
+            var result = _store.Settings().Updates;
+            if (result.Success is not {} success || success < start || result.Latest == null)
+                throw new Exception("Missing update result.");
+            Log("Checked live stable v"+result.Latest);
+            await Shot("updates");
+        }
+        var saved = _config;
+        _config = saved with { Updates = new UpdateHistory(Latest:new Version(999,0,1)) };
+        SendUpdateState(show:true);
+        await Check("newer release action", "popup.innerText.includes('Review release') && releaseInfo.available");
+        _config = saved with { Updates = new UpdateHistory(Error:"Offline") };
+        SendUpdateState(show:true);
+        await Check("offline retry state", "popup.innerText.includes('Offline') && !releaseInfo.available");
+        _config = saved;
+        SendUpdateState();
+        await Js("closeDialog();settings({updateChecks:true})");
+        await Check("automatic checks re-enabled","data.config.updateChecks");
+        if (Environment.GetCommandLineArgs().Contains("--check-update"))
+        {
+            var previous = _config;
+            var last = previous.Updates.Attempt!.Value;
+            _config = previous with { Automatic = false };
+            try
+            {
+                await CheckUpdatesIfDueAsync(last.AddHours(23));
+                if (_config.Updates != previous.Updates) throw new Exception("Checked before 24 hours elapsed.");
+                await CheckUpdatesIfDueAsync(last.AddHours(24));
+                var fresh = _store.Settings().Updates;
+                if (fresh.Success is null || fresh.Success <= last || fresh.Error != null)
+                    throw new Exception("Automatic check failed with news scans paused. " + fresh.Error);
+                await Check("background check completed without opening a dialog", "!popup.open && !releaseInfo.checking && !releaseInfo.error");
+                Log("PASS automatic check at 24 hours with news scans paused");
+            }
+            finally
+            {
+                _config = _config with { Automatic = previous.Automatic };
+                _store.SaveSettings(_config);
+            }
+        }
         foreach (var id in new[]{"feed","trend","tree","hardware","seo","reports","saved","alerts","sources","settings"})
         {
             Log(await Js($"(()=>{{try{{navigate('{id}');return true}}catch(e){{issues.push(e.stack);return false}}}})()"));

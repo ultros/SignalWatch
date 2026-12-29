@@ -16,6 +16,7 @@ internal sealed partial class Dashboard
         if (!_ready || _quitting) return;
         if (_activate.WaitOne(0)) RestoreWindow();
         var now = DateTimeOffset.UtcNow;
+        if (!_verify) _ = CheckUpdatesIfDueAsync(now);
         if (!_verify && !_scanning && now >= _retryAfter && Monitoring.Due(_config, now))
             _ = ScanAsync();
     }

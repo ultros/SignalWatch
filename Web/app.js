@@ -8,6 +8,7 @@ function groupOf(i){return i.topics.map(t=>data.byTopic.get(t)).find(Boolean)||d
 const groupColor=g=>colors[data.groups.indexOf(g)]||'#85a4bd';
 function isHardware(i){return data.bySource.get(i.story.sourceUrl)==='Hardware'||i.topics.some(t=>data.byTopic.get(t)==='Hardware')}
 function navigate(page,filters={}){
+ $('#search')?.blur();
  closeDialog();state.page=page;state.limit=50;state.filters=filters;main.scrollTop=0;
  if(page==='alerts'&&unread())send('readAlerts');
  render();
@@ -85,14 +86,11 @@ function shell(){
  const prior=$('#search'),searching=prior===document.activeElement;
  if(searching)find.value=prior.value;
  const search=el('label','search',icon('search',17),find,el('kbd','','Ctrl K'));
- const windows=div('window-tools',tool('min','Minimize to tray',()=>send('min')),
-  tool(mode?'restore':'max',mode?'Restore window':'Maximize',()=>send('max')),
-  tool('close',cfg.closeToTray?'Close to tray':'Exit',()=>send('close'),'win-close'));
  const clock=div('clock');clock.id='clock';
  const scan=btn('Scan now','refresh',()=>send('scan'),'primary');scan.id='scan';
  const bell=tool('alerts','Alerts',()=>navigate('alerts'),'bell');if(unread())bell.append(span('light'));
  $('#header').replaceChildren(title(names[state.page],1),search,fill(),clock,scan,bell,
-  tool('full','Full screen · F11',()=>send('full')),windows);
+  tool('full','Full screen · F11',()=>send('full')));
  if(searching)find.focus();
  updateBar();
 }
@@ -139,6 +137,8 @@ window.chrome.webview.addEventListener('message',e=>{
  }
  if(m.type==='progress'){progress=m;updateBar()}
  if(m.type==='route')navigate(m.page);
+ if(m.type==='updates')displayUpdate(m);
+ if(m.type==='menu')handleMenu(m);
  if(m.type==='toast')toast(m.message);
  if(m.type==='added')closeDialog();
 });

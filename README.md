@@ -2,7 +2,7 @@
 
 A Windows news monitor for emerging technology, cybersecurity, biosecurity, hardware and related fields. SignalWatch collects public RSS and Atom feeds, ranks stories locally and shows which topics are gaining coverage across publishers.
 
-**[Download the Windows x64 installer](https://github.com/ultros/SignalWatch/releases/latest/download/SignalWatch-1.0.0-win-x64-Setup.exe)** · [Releases and SHA-256 checksums](https://github.com/ultros/SignalWatch/releases) · [License](LICENSE)
+**[Download the Windows x64 installer](https://github.com/ultros/SignalWatch/releases/download/v1.1.0/SignalWatch-1.1.0-win-x64-Setup.exe)** · [Releases and SHA-256 checksums](https://github.com/ultros/SignalWatch/releases) · [License](LICENSE)
 
 ![SignalWatch dashboard with global news mentions, topic momentum and ranked news](docs/overview.png)
 
@@ -25,6 +25,19 @@ A Windows news monitor for emerging technology, cybersecurity, biosecurity, hard
 | Stop monitoring completely | Tray menu → **Exit** or Settings → **Exit app** |
 
 Always on top, full screen at launch, start minimized and start with Windows are optional. Start with Windows launches in the tray. Automatic scans can be paused from the tray menu. To upgrade or uninstall, first exit SignalWatch from the tray.
+
+## Menus and updates
+
+- **File** adds feeds, starts scans, exports stories, creates reports and backs up the database. Press **Ctrl+Q** to exit completely.
+- **Edit** offers undo, redo, cut, copy, paste, select all, search, watch terms and alert muting.
+- **View** opens dashboard pages and toggles full screen or always on top. **Tools** manages scans, notifications, sources and settings (**Ctrl+,**).
+- **Help** includes the quick start (**F1**), keyboard shortcuts (**Ctrl+/**), update checks and release history. **About** shows the installed version, feed and topic counts, license and credits.
+
+SignalWatch checks GitHub for a stable Windows release at startup if due, then every 24 hours while running, including in the tray. This schedule is independent of news scans. Turn it off under **Settings → App updates**. You can still use **Help → Check for updates**, **About**, **Settings** or the tray menu at any time. The status panel shows the last successful check and lets you retry after a connection error.
+
+Checks send the app version in the request to GitHub. Your feeds, stories and preferences stay local. SignalWatch looks for a matching Windows installer, ignores drafts and prereleases, and shows an update link in the menu bar when a newer version is available. With tray notifications enabled, a background check can also announce a new version once. Downloads and installation are manual.
+
+**Upgrading from 1.0.0** requires a one-time manual download. For later versions, select **Review release** to open the GitHub page. Compare the installer's SHA-256 hash with the published checksum, exit SignalWatch from the tray, then run setup.
 
 ## Understanding the dashboard
 
@@ -63,13 +76,14 @@ dotnet .\bin\Release\net10.0-windows\SignalWatch.dll
 dotnet run --project verification/analysis -c Release
 dotnet run --project verification/store -c Release
 dotnet run --project verification/feeds -c Release
+dotnet run --project verification/updates -c Release -- --live
 node verification/locations/check.cjs
 dotnet build SignalWatch.csproj -c Debug
-dotnet .\bin\Debug\net10.0-windows\SignalWatch.dll --verify --live
+dotnet .\bin\Debug\net10.0-windows\SignalWatch.dll --verify --live --check-update
 .\Publish.ps1
 ```
 
-The debug verification run uses a separate `%LOCALAPPDATA%\SignalWatch.Verification` directory and contacts the public feeds. Test screenshots and logs remain there. Installer output and its checksum go to `artifacts\installer`.
+The debug verification run uses a separate `%LOCALAPPDATA%\SignalWatch.Verification` directory. The `--live` flag fetches public feeds and `--check-update` exercises the manual GitHub check. Test screenshots and logs remain there. Installer output and its checksum go to `artifacts\installer`.
 
 ## License and credit
 

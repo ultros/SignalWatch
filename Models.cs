@@ -13,10 +13,15 @@ public record Trend(string Name, int Recent, int Previous, int Publishers, int S
 public record Report(IReadOnlyList<Ranked> Items, IReadOnlyList<Trend> Trends);
 public record Notice(string Url, string Title, string Topic, DateTimeOffset Time, int Score);
 
+public record UpdateHistory(DateTimeOffset? Attempt = null, DateTimeOffset? Success = null,
+    Version? Latest = null, string? Error = null, Version? Announced = null);
+
 public record Preferences
 {
     public int IntervalHours { get; init; } = 1;
     public bool Automatic { get; init; } = true;
+    public bool UpdateChecks { get; init; } = true;
+    public UpdateHistory Updates { get; init; } = new();
     public bool Notifications { get; init; } = true;
     public int AlertThreshold { get; init; } = 70;
     public int CooldownHours { get; init; } = 12;

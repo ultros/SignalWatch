@@ -93,14 +93,17 @@ function filtered(f){
  if(f.view==='watched')list=list.filter(i=>i.topics.some(t=>has(data.config.watchTerms,t)));
  return list;
 }
+function exportStories(items){
+ exportCsv([['Score','Headline','Field','Publisher','Published','URL','Topics'],
+  ...items.map(i=>[i.score,i.story.title,groupOf(i),i.story.publisher,i.story.published,i.story.url,i.terms.join(', ')])]);
+}
 function feedPage(){
  const f=state.filters,items=filtered(f),opts=list=>list.map(t=>[t,t]);
  const change=(k,v)=>{f[k]=v;state.limit=50;render()};
  const more=items.length>state.limit?btn('Load more stories','plus',()=>{state.limit+=50;render()},'more button'):null;
  const hardware=state.page==='hardware';
  const views=[['top','Top stories'],['latest','Latest first'],['emerging','Emerging'],['high','High priority'],['urgent','Urgent'],['unread','Unread'],['watched','Watchlist']];
- const exportRows=()=>exportCsv([['Score','Headline','Field','Publisher','Published','URL','Topics'],
-  ...items.map(i=>[i.score,i.story.title,groupOf(i),i.story.publisher,i.story.published,i.story.url,i.terms.join(', ')])]);
+ const exportRows=()=>exportStories(items);
  const groups=[...new Set([...data.groups,...data.result.items.map(groupOf)])].sort();
  const chips=['query','term','location'].filter(k=>f[k]).map(k=>btn(f[k],'close',()=>change(k,''),'button slim good'));
  if(f.term)chips.push(watchButton(f.term));
@@ -274,14 +277,17 @@ function settingsPage(){
   setting('startMinimized','Start minimized','Open in the notification area.'),
   setting('autoStart','Start with Windows','Launch in the tray when you sign in.'),
   row(muted('Minimize always sends SignalWatch to the tray.'),fill(),btn('Exit app','exit',()=>send('quit'))))),
-  stack(div('panel padded stack',row(icon('database'),title('Local storage'),fill(),chip((data.bytes/1048576).toFixed(2)+' MB',colors[1])),
+  stack(div('panel padded stack',row(icon('refresh'),title('App updates')),
+   setting('updateChecks','Automatic update checks','Check GitHub for stable releases every 24 hours, independently of news scans.'),
+   updatePanel()),
+   div('panel padded stack',row(icon('database'),title('Local storage'),fill(),chip((data.bytes/1048576).toFixed(2)+' MB',colors[1])),
    muted('SQLite stores feed history and preferences on this device. Summaries use Brotli compression. The dashboard includes the newest 5,000 stories plus all saved and rated stories.'),
    div('path',data.dbPath),muted('Unmarked stories expire after 120 days. Backups include your preferences, watchlist and feedback. They are compressed and unencrypted.'),
    row(btn('Save compressed backup','download',()=>send('backup')))),
    div('panel padded stack',row(icon('shield'),title('Feed protection'),fill(),chip('Active',colors[0])),
     muted('SignalWatch renders publisher text only. The dashboard blocks remote scripts, frames, downloads and external network requests.'),
     muted('The collector reads public HTTPS feeds and linked profiles in publisher navigation. External links ask for confirmation and open in your default browser.')),
-   div('panel padded stack',row(icon('logo'),title('SignalWatch 1.0.0')),
+   div('panel padded stack',row(icon('logo'),title('SignalWatch'),fill(),menuLink('About',showAbout)),
     muted('© 2026 Jesse Lee Shelley (ultros). Free to run unchanged. Modification, redistribution, resale and hosting require paid written permission.'),
     small('Map geometry and label positions from Natural Earth.'))));
 }
