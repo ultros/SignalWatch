@@ -12,32 +12,45 @@ namespace SignalWatch;
 
 public static partial class Feeds
 {
-    public static IReadOnlyList<Source> Defaults { get; } = Array.AsReadOnly<Source>([
-        new("BleepingComputer", "https://www.bleepingcomputer.com/feed/", "InfoSec"),
-        new("SecurityWeek", "https://www.securityweek.com/feed/", "InfoSec"),
-        new("The Record", "https://therecord.media/feed", "InfoSec"),
-        new("KrebsOnSecurity", "https://krebsonsecurity.com/feed/", "InfoSec"),
-        new("Microsoft Security", "https://www.microsoft.com/en-us/security/blog/feed/", "InfoSec"),
-        new("UK NCSC", "https://www.ncsc.gov.uk/api/1/services/v1/news-rss-feed.xml", "InfoSec"),
-        new("EFF", "https://www.eff.org/rss/updates.xml", "Privacy"),
-        new("European Data Protection Board", "https://www.edpb.europa.eu/feed/news_en", "Public policy"),
-        new("ECDC", "https://www.ecdc.europa.eu/en/taxonomy/term/1307/feed", "Biosecurity"),
-        new("UK Health Security Agency", "https://www.gov.uk/government/organisations/uk-health-security-agency.atom", "Biosecurity"),
-        new("STAT", "https://www.statnews.com/feed/", "Biosecurity"),
-        new("ScienceDaily · Infectious diseases", "https://www.sciencedaily.com/rss/health_medicine/infectious_diseases.xml", "Biosecurity"),
-        new("Data Center Dynamics", "https://www.datacenterdynamics.com/en/rss/", "Infrastructure"),
-        new("Utility Dive", "https://www.utilitydive.com/feeds/news/", "Infrastructure"),
-        new("Cloudflare", "https://blog.cloudflare.com/rss/", "Infrastructure"),
-        new("MIT Technology Review", "https://www.technologyreview.com/feed/", "Emerging tech"),
-        new("Google AI", "https://blog.google/innovation-and-ai/technology/ai/rss/", "Emerging tech"),
-        new("IEEE Spectrum", "https://spectrum.ieee.org/feeds/feed.rss", "Emerging tech"),
-        new("Tom's Hardware", "https://www.tomshardware.com/feeds.xml", "Hardware"),
-        new("TechCrunch · Hardware", "https://techcrunch.com/category/hardware/feed/", "Hardware"),
-        new("Supply Chain Dive", "https://www.supplychaindive.com/feeds/news/", "Economic security"),
-        new("NIST", "https://www.nist.gov/news-events/news/rss.xml", "Research"),
-        new("MIT News", "https://news.mit.edu/rss/research", "Research"),
-        new("NASA", "https://www.nasa.gov/feed/", "Research")
-    ]);
+    // Shared with the local directory UI. No remote configuration is executed or imported.
+    public static IReadOnlyList<Source> Defaults => Catalog.Items;
+
+    private static class Catalog
+    {
+        internal static readonly IReadOnlyList<Source> Items = Load();
+
+        private static IReadOnlyList<Source> Load()
+        {
+            using var stream = typeof(Feeds).Assembly.GetManifestResourceStream("UI.feed-directory.json")
+                ?? throw new InvalidDataException("Missing built-in feed directory.");
+            using var directory = System.Text.Json.JsonDocument.Parse(stream,
+                new() { MaxDepth = 4, AllowDuplicateProperties = false });
+            var urls = new HashSet<string>(StringComparer.Ordinal);
+            var sources = new List<Source>();
+            foreach (var row in directory.RootElement.EnumerateArray())
+            {
+                var name = row.GetProperty("name").GetString();
+                var url = row.GetProperty("url").GetString();
+                var group = row.GetProperty("group").GetString();
+                if (name is not { Length: >= 1 and <= 80 } || group is not { Length: >= 1 and <= 50 }
+                    || name.Any(char.IsControl) || group.Any(char.IsControl)
+                    || url == null || !ValidUrl(url) || url.Contains('#') || !urls.Add(new Uri(url).AbsoluteUri))
+                    throw new InvalidDataException("Invalid built-in feed.");
+                sources.Add(new Source(name, url, group));
+            }
+            if (sources.Count is < 1 or > 2000) throw new InvalidDataException("Invalid feed directory size.");
+            return sources.AsReadOnly();
+        }
+    }
+
+    // Only local catalog entries can be selected in bulk. Never trust renderer-supplied feed metadata.
+    internal static Source[] Selection(int[]? indexes)
+    {
+        if (indexes is not { Length: > 0 } || indexes.Length > Defaults.Count ||
+            indexes.Any(i => i < 0 || i >= Defaults.Count) || indexes.Distinct().Count() != indexes.Length)
+            throw new ArgumentException("Choose one or more distinct feeds from the directory.");
+        return indexes.Select(i => Defaults[i]).ToArray();
+    }
 
     private const int MaxFeedBytes = 4 * 1024 * 1024;
     private static readonly string Agent = $"SignalWatch/{typeof(Feeds).Assembly.GetName().Version!.ToString(3)} (RSS reader)";

@@ -7,7 +7,18 @@
 .rev-feedback .row{padding-block:8px;justify-content:space-between}
 .segments .quiet{background:#ffbc68}
 .directory-line{display:grid;gap:6px;border-top:1px solid var(--line);padding-top:14px}
-.modal.directory{width:min(600px,90vw)}
+.modal.directory{width:min(750px,93vw)}
+.directory>.stack{max-height:79vh}
+.directory-results{overflow:auto;min-height:80px;padding-right:10px;overscroll-behavior:contain}
+.directory-filters{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:9px}
+.directory-filters>*{min-width:0;height:42px}
+.directory-action{display:flex;gap:12px;align-items:center}
+.directory-action button:disabled{background:var(--bg);color:var(--accent);border:1px solid var(--line);opacity:1}
+.controls.source-filters{padding-top:0}
+.source-filters input{width:min(310px,100%)}
+.directory-line h3{line-height:1.35}
+@media(max-width:730px){.directory-filters{grid-template-columns:1fr 1fr}.directory-filters input{grid-column:1/-1}}
+@media(max-height:610px){.directory>.stack{max-height:none}.directory-results{max-height:42vh}}
 .directory-line .row{align-items:center}
 :focus-visible{outline:2px solid #83fff6;outline-offset:2px}
 .still *,.still *::before,.still *::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}

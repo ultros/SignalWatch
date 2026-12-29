@@ -183,15 +183,35 @@ function sourcesPage(){
  const list=data.sources;
  const remove=s=>modal(title('Remove '+s.name+'?'),muted('Previously collected stories will stay in the database.'),
   row(fill(),btn('Cancel',null,closeDialog),btn('Remove','trash',()=>{send('remove',{url:s.url});closeDialog()},'button bad')));
- const rows=list.map(s=>[toggle(s.enabled,()=>send('toggle',{url:s.url}),s.name),
+ const search=input('Find a publisher or field',state.filters.sourceSearch||'');
+ const status=select([['','All statuses'],['on','Enabled'],['off','Disabled'],['error','Unavailable'],['quiet','Quiet'],['pending','Pending']],
+  state.filters.sourceStatus||'',value=>{state.filters.sourceStatus=value;draw()});
+ status.setAttribute('aria-label','Filter sources by status');
+ const table=div('source-table'),total=small('');
+ total.setAttribute('aria-live','polite');
+ function draw(){
+  const q=search.value.trim().toLowerCase();
+  const visible=list.filter(s=>{
+   if(!(s.name+' '+s.group+' '+new URL(s.url).hostname).toLowerCase().includes(q))return false;
+   return !status.value||(status.value==='off'?!s.enabled:s.enabled&&(status.value==='on'||
+    (status.value==='error'?s.error:status.value==='quiet'?!s.error&&stale(s):!s.checked)));
+  });
+  const rows=visible.map(s=>[toggle(s.enabled,()=>send('toggle',{url:s.url}),s.name),
   contextual(div('source-name',hint(btn(s.name,'external',()=>send('open',{url:s.url}),'text-btn'),s.url),s.error&&div('error',s.error)),
    ()=>sourceActions(s,remove)),s.group,
   !s.enabled?muted('Disabled'):s.error?chip('Unavailable','#ff8184'):stale(s)?hint(chip('Quiet',colors[3]),'Last story · '+stamp(s.latestStory)):s.checked?chip('Online',colors[0]):muted('Pending'),
   s.count,hint(span('time',ago(s.checked)),stamp(s.checked)),row(
    s.enabled?tool('refresh','Check this feed now',()=>send('scanOne',{url:s.url})):null,
    tool('trash','Remove source',()=>remove(s)))]);
- return div('panel',div('controls',title(list.filter(s=>s.enabled).length+' active feeds'),fill(),btn('Feed directory','layers',feedDirectory),btn('Restore defaults','refresh',()=>send('restoreFeeds')),
- btn('Add source','plus',addSource,'primary')),grid(['Enabled','Source','Field','Status','Entries','Last checked',''],rows));
+  total.textContent=rows.length+' of '+list.length+' feeds';
+  table.replaceChildren(rows.length?grid(['Enabled','Source','Field','Status','Entries','Last checked',''],rows):
+   blank('No matching feeds','Clear your filters or open the directory to add sources.'));
+ }
+ search.oninput=()=>{state.filters.sourceSearch=search.value;draw()};
+ draw();
+ return div('panel',div('controls',title(list.filter(s=>s.enabled).length+' active feeds'),fill(),
+   btn('Feed directory','layers',feedDirectory,'primary'),btn('Add source','plus',addSource)),
+   div('controls source-filters',search,status,fill(),total),table);
 }
 function settingsPage(){
  const cfg=data.config;

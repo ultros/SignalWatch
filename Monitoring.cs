@@ -38,7 +38,7 @@ internal sealed partial class Dashboard
             _ = ScanAsync();
     }
 
-    private async Task ScanAsync(string? only = null)
+    private async Task ScanAsync(string? only = null, IReadOnlySet<string>? added = null)
     {
         if (_scanning || _quitting || _restoring || !_ready) return;
         _scanning = true;
@@ -47,10 +47,12 @@ internal sealed partial class Dashboard
         int finished = 0, failed = 0;
         try
         {
-            var sources = _store.Sources().Where(s => s.Enabled && (only == null || s.Url == only)).ToArray();
+            var fullScan = only == null && added == null;
+            var sources = _store.Sources().Where(s => s.Enabled && (only == null || s.Url == only)
+                && (added == null || added.Contains(s.Url))).ToArray();
             if (sources.Length == 0)
             {
-                if (only == null) _retryAfter = DateTimeOffset.MaxValue;
+                if (fullScan) _retryAfter = DateTimeOffset.MaxValue;
                 Toast("Enable a source to start collecting stories.");
                 return;
             }
@@ -110,7 +112,7 @@ internal sealed partial class Dashboard
                     ConfigureAwaitOptions.SuppressThrowing);
             }
             token.ThrowIfCancellationRequested();
-            if (only == null)
+            if (fullScan)
             {
                 if (failed == sources.Length) DeferScan();
                 else
@@ -131,7 +133,7 @@ internal sealed partial class Dashboard
         catch (OperationCanceledException) when (token.IsCancellationRequested) { }
         catch (Exception ex)
         {
-            if (only == null) DeferScan();
+            if (only == null && added == null) DeferScan();
             Toast("Scan interrupted. " + ex.Message);
         }
         finally
@@ -157,7 +159,8 @@ internal sealed partial class Dashboard
         {
             var generation = ++_version;
             var watchTerms = _config.WatchTerms;
-            var result = await Task.Run(() => Intelligence.Analyze(_store.Stories(), watchTerms, DateTimeOffset.UtcNow));
+            var (result, sources) = await Task.Run(() =>
+                (Intelligence.Analyze(_store.Stories(), watchTerms, DateTimeOffset.UtcNow), _store.Sources()));
             if (_quitting) return;
             if (generation != _version)
             {
@@ -176,7 +179,7 @@ internal sealed partial class Dashboard
             }
             var snapshot = new
             {
-                type = "snapshot", result, sources = _store.Sources(), catalog = Intelligence.Catalog,
+                type = "snapshot", result, sources, catalog = Intelligence.Catalog,
                 encrypted = _store.IsEncrypted, plus=Plus, storeEdition=StoreEdition, sharing=_sharing,
                 notices = _store.Notices(), config = _config, bytes = new FileInfo(_database).Length +
                     (new FileInfo(_database + "-wal") is { Exists: true } wal ? wal.Length : 0),

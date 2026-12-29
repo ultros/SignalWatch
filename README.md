@@ -2,9 +2,11 @@
 
 A Windows news monitor for emerging technology, cybersecurity, biosecurity, hardware and related fields. SignalWatch collects public RSS and Atom feeds, ranks stories locally and shows which topics are gaining coverage across publishers.
 
-**[Download the Windows x64 installer](https://github.com/ultros/SignalWatch/releases/download/v1.5.0/SignalWatch-1.5.0-win-x64-Setup.exe)** · [Releases and SHA-256 checksums](https://github.com/ultros/SignalWatch/releases) · [License](LICENSE) · [Quality and security review](docs/QUALITY.md)
+**[Download the Windows x64 installer](https://github.com/ultros/SignalWatch/releases/download/v1.5.1/SignalWatch-1.5.1-win-x64-Setup.exe)** · [Releases and SHA-256 checksums](https://github.com/ultros/SignalWatch/releases) · [License](LICENSE) · [Quality and security review](docs/QUALITY.md)
 
-**New in 1.5** · Discover connections, track changes and test what you know. [Explore 100 optional feeds](docs/NEXT-100.md) · [Privacy](PRIVACY.md) · [Store edition](packaging/store/README.md) · [Registration server](registration-server/README.md)
+**New in 1.5.1** · [208 built-in feeds](docs/FEEDS.md) · [Top 100 additions](docs/NEXT-100.md) · [Privacy](PRIVACY.md) · [Store edition](packaging/store/README.md) · [Registration server](registration-server/README.md)
+
+**Upgrading an existing library?** Go to **Sources → Feed directory → Add all** to add the missing publishers. Filter by field to add a smaller selection. Disabled feeds stay off. This action can restore previously removed feeds.
 
 **Before upgrading from 1.4 or earlier**, use File → Save compressed backup and exit the tray app. The first launch upgrades the library to schema 3. Earlier versions cannot open that format. Keep the pre-upgrade backup if you may need to downgrade.
 
@@ -45,7 +47,7 @@ On a multi-monitor desktop, use the monitor button or **Ctrl+Shift+Left / Right*
 ## Getting started
 
 1. Install on Windows 10 or 11 x64 with the [Microsoft Edge WebView2 Evergreen Runtime](https://developer.microsoft.com/microsoft-edge/webview2/). Setup installs for the current user and includes the .NET runtime. The direct installer is locally signed and timestamped. Its self-signed identity has no automatic Windows trust. Compare the SHA-256 digest with the release checksum, and follow your computer's software policy. No root certificate is installed.
-2. Open **SignalWatch** from Start. The first run contacts 24 public feeds and checks publisher navigation for public profile links. Results will vary with publisher activity and availability. No account or API key is required. Select **Sources → Feed directory** to filter the 100 ranked recommendations. Each **Add** enables and checks just that feed.
+2. Open **SignalWatch** from Start. A new library starts with 208 public feeds and checks publisher navigation for public profile links. Results vary with publisher availability. No account or API key is required. Use **Sources** to search by name, hostname or status and switch off any feeds.
 3. Use **Topic tree** to explore 136 topics across 11 fields. Add terms to your watchlist or click a topic to open matching stories. **Hardware** includes privacy wearables, biometrics, sensors, processors and device security.
 4. Open a headline for its summary, source, ranking explanation, favorites, categories, feedback and mute controls. **More like this** and **Less like this** influence future rankings through locally stored topic and publisher preferences.
 5. Set the scan interval in **Settings**. Scans run every hour by default. Other options are 12 hours, 24 hours and weekly. An overdue scan runs when the app next starts or wakes. A feed can drop older entries between scans. If every source fails, automatic scans retry after 5, 15, 30 and then 60 minutes while running. A partially successful scan keeps the normal interval. Use **Sources → Check this feed now** for one enabled feed without moving the next scheduled scan.
@@ -101,7 +103,7 @@ The Windows account's local data folder at `%LOCALAPPDATA%\SignalWatch` contains
 
 Feeds are fetched directly over HTTPS by C# with response and time limits, no cookies, no OS proxy, checks for nonpublic addresses and redirects, and prohibited XML DTDs. Use public URLs without credentials. WebView2 renders an embedded local dashboard. Its own bundled JavaScript handles the interface and charts. Feed strings are rendered as text. The application blocks remote dashboard content, downloads, frames and inline scripts. It asks before opening links in the external browser. Outside sites have their own scripts and privacy practices.
 
-Setup offers to use the installed Microsoft .NET host for shortcuts when available. The original unsigned executable received a Windows network policy denial during an earlier test. The .NET-hosted build collected all 24 feeds. If a network policy blocks a launch method, review approved deployment options with your administrator. Source status and per-feed errors are visible in **Sources**.
+Setup offers to use the installed Microsoft .NET host for shortcuts when available. The original unsigned executable received a Windows network policy denial during an earlier test. The .NET-hosted collector reached all 208 feeds during the release check. If a network policy blocks a launch method, review approved deployment options with your administrator. Source status and per-feed errors are visible in **Sources**.
 
 ## Optional registration
 

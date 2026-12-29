@@ -1,6 +1,6 @@
 # SignalWatch privacy notice
 
-Effective December 29, 2026 · Applies to SignalWatch and SignalWatch Plus 1.5
+Effective December 29, 2026 · Applies to SignalWatch and SignalWatch Plus 1.5.1
 
 SignalWatch is published by Jesse Lee Shelley ([ultros](https://github.com/ultros)). The application monitors public news feeds and analyzes them on your computer.
 
@@ -12,7 +12,7 @@ Unmarked stories normally expire after 120 days. Saved, manually filed and rated
 
 ## Network requests
 
-- Enabled public feeds and selected publisher pages receive normal HTTPS requests including the requesting IP address and application headers. The initial 24 sources are enabled by default. Publisher pages are used to discover public profile links. A link can represent a publisher rather than an article's author. No account login or private social profile access is required.
+- Enabled public feeds and selected publisher pages receive normal HTTPS requests including the requesting IP address and application headers. New libraries enable [208 public sources](docs/FEEDS.md) by default. Existing libraries keep their selections until you add or restore sources. A bulk addition can contact many publishers during the same scan. Publisher pages are used to discover public profile links. A link can represent a publisher rather than an article's author. No account login or private social profile access is required.
 - Pause scans in Settings, disable individual sources or exit from the tray to stop collection. Opening a confirmed external link uses your browser and the site's own privacy practices.
 - The direct edition checks GitHub for a stable release using its installed version. Automatic checks can be disabled separately. Microsoft manages Store licensing and Store updates. Windows and WebView2 components may have their own service communications.
 - The app does not send your library, watch terms, favorites, notebook or reading data to the registration service. It does not include an advertising or analytics SDK.

@@ -1,12 +1,12 @@
-# The next 100 feeds for SignalWatch
+# SignalWatch’s top 100 additional feeds
 
 ## How to use this list
 
-These are **optional** additions to the 24 built-in feeds. I would start with the first ten for a mix of defensive security, hardware, public health preparedness, privacy and global reporting. Then pick further down the list by field. Each linked name opens the RSS or Atom feed. In SignalWatch, open **Sources → Feed directory**, find a name or field and choose **Add**. For manual setup, copy a link below.
+All 100 are included in the [complete 208-feed directory](FEEDS.md). New libraries enable them by default. To expand an existing library, open **Sources → Feed directory** and choose **Add all**. You can also filter by field or select a single feed.
 
 The order is an editorial recommendation. It prioritizes useful information missing from the default selection, original reporting or direct announcements, timeliness and variety across the 11 fields. A company or advocacy group can be a valuable primary source for its own announcements. Cross-check its claims before relying on them.
 
-On **29 December 2026 UTC**, all 100 URLs passed a live check with SignalWatch’s own HTTPS collector and feed parser. Together they returned 2,328 entries before deduplication. Each feed returned at least one usable story link. This is a point-in-time check. Access may vary, some linked articles require a subscription, and multiple feeds can still cover the same story. Adding many sources increases network traffic and can push older articles outside the working index.
+On **29 December 2026 UTC**, all 100 URLs returned recent articles through the app’s HTTPS collector and feed parser. Number 88 now uses the Center for Data Innovation because the broader ITIF feed included static site pages. Availability changes over time. Some publishers require subscriptions or share stories with other outlets.
 
 | Rank | Feed | Field | Why add it |
 | ---: | --- | --- | --- |
@@ -97,7 +97,7 @@ On **29 December 2026 UTC**, all 100 URLs passed a live check with SignalWatch�
 | 85 | [Microsoft Azure Blog](https://azure.microsoft.com/en-us/blog/feed/) | Software & cloud | Adds first-party cloud infrastructure announcements from a second major provider. |
 | 86 | [Transportation Today](https://transportationtodaynews.com/feed/) | Critical infrastructure | Flags public investment and policy changes in US transportation networks. |
 | 87 | [The Verge](https://www.theverge.com/rss/index.xml) | Emerging tech | Connects consumer device launches with platform decisions and public reaction. |
-| 88 | [Information Technology and Innovation Foundation](https://itif.org/feed/) | Economic security | Adds an industry policy viewpoint on innovation, competitiveness and trade. |
+| 88 | [Center for Data Innovation](https://datainnovation.org/feed/) | Policy & trust | Tracks AI governance, data policy and emerging technology through ITIF’s specialist research center. |
 | 89 | [Full Fact](https://fullfact.org/feed/) | Policy & trust | Highlights contested claims and methods for checking public information. |
 | 90 | [LWN.net](https://lwn.net/headlines/rss) | Software & cloud | Follows Linux development and the governance of critical open-source software. |
 | 91 | [Proton Blog](https://proton.me/blog/feed) | Identity & privacy | Tracks consumer privacy products and a provider’s view of data protection policy. |

@@ -88,12 +88,19 @@ public sealed partial class Store
         using var db = Open();
         using var cmd = db.CreateCommand();
         cmd.CommandText = """
-            SELECT name,url,category,enabled,etag,modified,checked_at,error,item_count,
-              (SELECT MAX(published) FROM stories WHERE source_url=sources.url),
-              (SELECT MAX(collected) FROM stories WHERE source_url=sources.url),
-              (SELECT CAST((max(published)-min(published))*3.0 / max(1,count(*)-1)/864000000000 AS INTEGER)
-               FROM (SELECT published FROM stories WHERE source_url=sources.url ORDER BY published DESC LIMIT 12))
-            FROM sources ORDER BY category COLLATE NOCASE,name COLLATE NOCASE
+            WITH ranked AS (
+                SELECT source_url, published, collected,
+                    row_number() OVER (PARTITION BY source_url ORDER BY published DESC) AS n
+                FROM stories
+            ), health AS (
+                SELECT source_url,max(published) AS latest,max(collected) AS arrival,
+                    CAST((max(published)-min(published) FILTER (WHERE n<=12))*3.0 /
+                        max(1,min(12,count(*))-1)/864000000000 AS INTEGER) AS cadence
+                FROM ranked GROUP BY source_url
+            )
+            SELECT name,url,category,enabled,etag,modified,checked_at,error,item_count,latest,arrival,cadence
+            FROM sources LEFT JOIN health ON health.source_url=sources.url
+            ORDER BY category COLLATE NOCASE,name COLLATE NOCASE
             """;
         using var r = cmd.ExecuteReader();
         List<Source> result = [];
@@ -104,6 +111,38 @@ public sealed partial class Store
                 r.IsDBNull(9) ? null : Utc(r.GetInt64(9)), r.IsDBNull(10) ? null : Utc(r.GetInt64(10)),
                 r.IsDBNull(11) ? 7 : Math.Clamp(r.GetInt32(11), 3, 30)));
         return result;
+    }
+
+    // Existing names, enabled states and HTTP validators belong to the user.
+    // Reject an entire oversized selection to keep the library restorable.
+    public HashSet<string> AddMissingSources(IReadOnlyList<Source> selection)
+    {
+        using var db = Open();
+        using var tx = db.BeginTransaction();
+        using var cmd = db.CreateCommand();
+        cmd.Transaction = tx;
+        cmd.CommandText = "SELECT url FROM sources";
+        var known = new HashSet<string>(StringComparer.Ordinal);
+        var count = 0;
+        using (var reader = cmd.ExecuteReader())
+        {
+            while (reader.Read())
+            {
+                count++;
+                known.Add(new Uri(reader.GetString(0)).AbsoluteUri);
+            }
+        }
+        var added = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var source in selection)
+        {
+            if (!Feeds.ValidUrl(source.Url)) throw new ArgumentException("Invalid public feed address.");
+            if (!known.Add(new Uri(source.Url).AbsoluteUri)) continue;
+            if (++count > 2000) throw new ArgumentException("This selection would exceed the 2,000 feed limit.");
+            SaveSource(db, tx, source);
+            added.Add(source.Url);
+        }
+        tx.Commit();
+        return added;
     }
 
     public void SaveSource(Source source)

@@ -30,6 +30,35 @@ try
     var store = new Store(dbPath, [source, second]);
     Check(store.Sources().Count == 2 && store.Settings().IntervalHours == 1, "database and preferences seeded");
 
+    var expansionPath = Path.Combine(folder.FullName, "expansion.sqlite");
+    var starter = Feeds.Defaults.TakeLast(24).ToArray();
+    var previousCatalog = new Store(expansionPath, starter);
+    var paused = starter[0] with {Name="My alias", Enabled=false, ETag="\"prior\"", Checked=now};
+    previousCatalog.RemoveSource(paused.Url);
+    previousCatalog.SaveSource(paused);
+    previousCatalog.SaveSource(source);
+    previousCatalog.SaveSettings(new Preferences { Automatic=false, LastRun=now });
+    var upgraded = new Store(expansionPath, Feeds.Defaults);
+    Check(upgraded.Sources().Count==25, "upgrade keeps the selected publishers until explicit expansion");
+    var imported = upgraded.AddMissingSources(Feeds.Defaults);
+    var expanded = upgraded.Sources();
+    Check(imported.Count==Feeds.Defaults.Count-24 && expanded.Count==Feeds.Defaults.Count+1 &&
+        expanded.Select(WithoutHealth).Contains(paused) && expanded.Select(WithoutHealth).Contains(source),
+        "bulk add preserves disabled sources, names, custom feeds and cache validators");
+    Check(upgraded.AddMissingSources(Feeds.Defaults).Count==0 && !upgraded.Settings().Automatic &&
+        upgraded.Settings().LastRun==now, "repeat import preserves schedule and creates no duplicates");
+    Reject(()=>upgraded.AddMissingSources([second,source with { Url="file:///local.xml" }]), "unsafe batch rejected");
+    Check(upgraded.Sources().All(f=>f.Url!=second.Url), "rejected batch rolls back every insertion");
+    upgraded.RemoveSource(starter[1].Url);
+    Check(new Store(expansionPath,Feeds.Defaults).Sources().All(f=>f.Url!=starter[1].Url),
+        "removed catalog entries stay removed after restart");
+    var recentArticles = Enumerable.Range(0,14).Select(i => new Story($"https://example.org/recent/{i}",
+        "Example", "Test", source.Name, source.Url, now.AddDays(i==13?-90:-2*i), now.AddMinutes(i), [])).ToList();
+    upgraded.Ingest(new FetchResult(source, recentArticles));
+    var health = upgraded.Sources().Single(f=>f.Url==source.Url);
+    Check(health.LatestStory==now && health.LastArrival==now.AddMinutes(13) && health.QuietDays==6,
+        "health uses latest arrival and twelve newest publication dates per source");
+
     var content = string.Concat(Enumerable.Repeat("Biotechnology & data privacy — 健康. ", 50));
     var item = new Story("https://example.org/story?q='", "One story", content, source.Name, source.Url, now, now, []);
     var checkedSource = source with { ETag = "W/\"test\"", Modified = now.AddMinutes(-1), Checked = now, Count = 1 };

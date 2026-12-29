@@ -158,15 +158,28 @@ function fieldsPanel(){
   })));
 }
 function sourcePanel(){
- const list=data.sources.filter(s=>s.enabled),ok=list.filter(s=>s.checked&&!s.error&&!stale(s)).length;
- const quiet=list.filter(stale).length;
- const bad=list.filter(s=>s.error).length;
- const control=action(el('button','segments',list.slice(0,100).map(s=>
-    hint(span(!s.checked?'':s.error?'offline':stale(s)?'quiet':'online'),s.name+(s.error?' · '+s.error:stale(s)?' · Quiet':'')))),()=>navigate('sources'));
- control.setAttribute('aria-label','Open sources');
+ // One proportional band per state keeps every enabled feed in view, even on narrow screens.
+ const counts={online:0,quiet:0,pending:0,offline:0};
+ for(const s of data.sources){
+  if(s.enabled)counts[s.error?'offline':!s.checked?'pending':stale(s)?'quiet':'online']++;
+ }
+ const {online,quiet,pending,offline}=counts,up=online+quiet,total=up+pending+offline;
+ const bands=Object.entries(counts).filter(([,n])=>n).map(([state,n])=>{
+  const band=hint(span(state),num(n)+' '+(state==='online'?'current':state));
+  band.style.flexGrow=String(n);
+  return band;
+ });
+ const status=!total?span('empty','No enabled feeds'):
+  offline?span('offline',offline===total?'All offline':num(offline)+' offline'):
+  pending?span('pending',pending===total?'Awaiting scan':num(pending)+' pending'):
+  quiet?span('quiet',num(quiet)+' quiet'):span('online','Online');
+ const line=span('health-line',total?span('online-total',up,small('/'+total)):null,
+  up&&online!==total&&total<1000?span('health-caption','online'):null,status);
+ const summary='Open sources · '+(total?num(up)+' of '+num(total)+' online · '+bands.map(b=>b.title).join(' · '):'No enabled feeds');
+ const control=hint(el('button','source-body',line,span('segments',bands)),summary);
+ control.setAttribute('aria-label',summary);
  return div('panel source-panel',panelHead('sources','Source health',tool('arrow','Manage sources',()=>navigate('sources'))),
-  div('source-body',row(span('online-total',num(ok+quiet),small(' / '+list.length)),span('muted','online'),fill(),
-    bad?span('error',bad+' unavailable'):quiet?small(quiet+' quiet'):null),control));
+  action(control,()=>navigate('sources')));
 }
 function activityPanel(){
  const v=buckets(data.week,24,1),count=v.reduce((a,b)=>a+b,0);

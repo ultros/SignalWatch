@@ -39,8 +39,7 @@ internal sealed partial class Dashboard
             window.Save(Path.Combine(_folder, id + ".png"),System.Drawing.Imaging.ImageFormat.Png);
         }
         await Js("window.issues=[];window.addEventListener('error',e=>issues.push([e.message,e.filename,e.lineno]));");
-        var seeded = _store.Sources().Select(s => s.Url).ToHashSet();
-        foreach (var source in Feeds.Defaults.Where(s=>!seeded.Contains(s.Url))) _store.SaveSource(source);
+        _store.AddMissingSources(Feeds.Defaults);
         if (!_report.Items.Any() || Environment.GetCommandLineArgs().Contains("--live"))
             await ScanAsync();
         var archive = Path.Combine(_folder, "verify.sqlite.gz");
@@ -265,8 +264,27 @@ internal sealed partial class Dashboard
         await Js("send('share')");
         await Check("workspace revealed", "!sharing && !!$('.path')");
         await Js("navigate('sources');feedDirectory()");
-        await Check("all 100 opt-in recommendations", "popup.open && popup.querySelectorAll('.directory-line').length===100");
+        await Check("complete built-in directory", $"popup.open && popup.querySelectorAll('.directory-line').length==={Feeds.Defaults.Count} && $('.directory-action button').disabled");
         await Shot("directory");
+        await Js("let pickField=$('.directory-filters select');pickField.value='Hardware';pickField.onchange()");
+        await Check("directory field filter","popup.querySelectorAll('.directory-line').length===directoryCache.filter(s=>s.group==='Hardware').length");
+        await Js("closeDialog();let pubSearch=$('.source-filters input');pubSearch.value='CyberScoop';pubSearch.oninput()");
+        await Check("sources search", "$('.source-table tbody')?.children.length===1");
+        if (Environment.GetCommandLineArgs().Contains("--live"))
+        {
+            var lastScan = _config.LastRun;
+            foreach (var selected in Feeds.Defaults.Take(2)) _store.RemoveSource(selected.Url);
+            await RefreshAsync();
+            await Js("feedDirectory()");
+            await Check("missing feeds selected", "popup.open && $('.directory-action button')?.innerText.includes('Add all 2')");
+            await Js("$('.directory-action button').click()");
+            await Check("bulk import closes directory", "!popup.open");
+            for (var i=0;i<350 && (_scanning || _refreshCount!=0);i++) await Task.Delay(100);
+            var after = _store.Sources();
+            if (_scanning || _config.LastRun!=lastScan || Feeds.Defaults.Take(2).Any(s=>!after.Any(t=>t.Url==s.Url && t.Checked!=null)))
+                throw new Exception("New-source checks or scan schedule were incorrect.");
+            Log("PASS directory checks newly added feeds without moving global schedule");
+        }
         await Js("closeDialog();navigate('alerts');changeMute('data',false)");
         await Check("mute preview", "popup.innerText.includes('matching past alerts')");
         await Js("closeDialog();state.seo='social';navigate('seo')");

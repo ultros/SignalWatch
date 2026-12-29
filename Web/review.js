@@ -170,22 +170,42 @@ async function feedDirectory(){
  try{
   directoryCache??=await (await fetch('feed-directory.json')).json();
   if(sharing||state.page!=='sources')return;
-  const search=input('Filter by publisher or field'),list=div('stack'),count=small('');
+  const search=input('Search publishers or coverage'),list=div('directory-results stack'),count=small('');
+  const fields=[...new Set(directoryCache.map(s=>s.group))].sort();
+  const field=select([['','All fields'],...fields.map(s=>[s,s])],'',draw);
+  field.setAttribute('aria-label','Filter directory by field');
+  const status=select([['','All feeds'],['missing','Not added'],['on','Enabled'],['off','Disabled']],'',draw);
+  status.setAttribute('aria-label','Filter directory by status');
+  const known=new Map(data.sources.map(f=>[new URL(f.url).href,f.enabled]));
+  const apply=div('directory-action');
+  count.setAttribute('aria-live','polite');
+  function add(indexes){send('addDirectory',{indexes})}
   function draw(){
-   const q=search.value.trim().toLowerCase(),rows=[];
+   const q=search.value.trim().toLowerCase(),rows=[],missing=[];
    directoryCache.forEach((s,n)=>{
-    if(!(s.name+' '+s.group+' '+s.why).toLowerCase().includes(q))return;
-    const known=data.sources.some(f=>f.url===s.url);
-    const add=btn(known?'Added':'Add',known?'check':'plus',()=>send('source',{url:s.url,name:s.name,group:s.group}),'button slim');
-    add.disabled=known;
-    rows.push(div('directory-line',row(chip('#'+(n+1),colors[0]),title(s.name,3),fill(),add),
-     small(s.group+' · '+new URL(s.url).hostname),muted(s.why)));
+    const url=new URL(s.url),enabled=known.get(url.href);
+    const current=enabled===undefined?'missing':enabled?'on':'off';
+    if((field.value&&s.group!==field.value)||(status.value&&status.value!==current)||
+      !(s.name+' '+s.group+' '+s.why+' '+url.hostname).toLowerCase().includes(q))return;
+    const canAdd=current==='missing';
+    if(canAdd)missing.push(n);
+    const control=canAdd?btn('Add','plus',()=>add([n]),'button slim'):
+      chip(enabled?'Enabled':'Disabled',enabled?colors[0]:'#91aab6');
+    if(canAdd)control.setAttribute('aria-label','Add '+s.name);
+    rows.push(div('directory-line',row(chip(s.core?'Core':'#'+(n+1),s.core?colors[1]:colors[0]),title(s.name,3),fill(),control),
+     small(s.group+' · '+url.hostname),muted(s.why)));
    });
-   list.replaceChildren(...rows);count.textContent=rows.length+' recommendations';
+   list.replaceChildren(...(rows.length?rows:[muted('No matching feeds. Try another field or search term.')]));
+   list.scrollTop=0;
+   count.textContent=rows.length+' of '+directoryCache.length+' feeds · '+missing.length+' missing';
+   const all=btn(missing.length?'Add all '+missing.length:'All added',missing.length?'plus':'check',()=>add(missing),'primary');
+   all.disabled=!missing.length;
+   apply.replaceChildren(count,fill(),all);
   }
   search.oninput=draw;draw();
-  modal(title('Feed directory'),muted('Ranked additions to your built-in feeds. Adding one contacts its publisher.'),search,count,list);
-  popup.className='modal directory';search.focus();
+  modal(title('Feed directory'),muted('Adding feeds checks their public sites and can restore removed sources. Disabled feeds stay off.'),
+   div('directory-filters',search,field,status),apply,list);
+  popup.className='modal directory';popup.scrollTop=0;search.focus();
  }catch{toast('Could not open the local directory.')}
 }
 window.chrome.webview.addEventListener('message',e=>{

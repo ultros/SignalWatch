@@ -1,6 +1,10 @@
-# SignalWatch 1.5.0 release review
+# SignalWatch 1.5.1 release review
 
 This review extends the [1.4 results](https://github.com/ultros/SignalWatch/blob/v1.4.0/docs/QUALITY.md). Some checks use simulated events and an isolated local profile. The desktop verifier exercises the free edition and separately exposes Plus screens in the test profile only.
+
+## Expanded coverage in 1.5.1
+
+A strict live check of all 208 feeds returned 4,597 entries with 4,594 distinct URLs. The desktop checks cover directory filtering, identifying missing feeds, adding a selection and preserving the scan timer. Database tests cover upgrades, removed feeds, renamed sources, disabled feeds, custom publishers and rejection of an invalid batch. Source health aggregates all active feeds, including those beyond the first 100. Each publication cadence uses the twelve most recent dates. See [full procedure and results](FEEDS.md).
 
 ## Twenty additions and how to check them
 
@@ -27,7 +31,7 @@ This review extends the [1.4 results](https://github.com/ultros/SignalWatch/blob
 | Accessibility | Inspect the accessibility tree, keyboard focus, scaling, reduced motion and chart descriptions. |
 | Extended monitoring | Run the short and full synthetic tests described below. |
 
-Other checks cover the [100 optional feeds](NEXT-100.md), the [registration service](../registration-server/README.md) and independent Store licensing. The server suite passed 91 checks. These include separate product stores, HTTP input handling, recovery with offline keys, expiry and concurrent writes.
+Other checks cover the [208 included feeds](FEEDS.md), the [registration service](../registration-server/README.md) and independent Store licensing. The server suite passed 91 checks. These include separate product stores, HTTP input handling, recovery with offline keys, expiry and concurrent writes.
 
 ## Requirements and checks
 

@@ -17,6 +17,15 @@ List<Story> Parse(string xml, CancellationToken token = default)
     return Feeds.Parse(source, new Uri(source.Url), stream, now, token);
 }
 Check(Feeds.Defaults.All(f => Feeds.ValidUrl(f.Url)), "A default URL failed validation");
+Check(Feeds.Defaults.Count == 208 && Feeds.Defaults.All(f => f.Enabled)
+    && Feeds.Defaults.Select(f=>f.Url).Distinct().Count()==Feeds.Defaults.Count,
+    "Expected distinct enabled catalog sources");
+Check(Feeds.Selection([0,Feeds.Defaults.Count-1]).SequenceEqual([Feeds.Defaults[0],Feeds.Defaults[^1]]), "Catalog selection mismatch");
+foreach (int[]? bad in new int[]?[] { null, [], [-1], [0,0], [Feeds.Defaults.Count] })
+{
+    try { Feeds.Selection(bad); throw new Exception("Accepted invalid feed selection"); }
+    catch (ArgumentException) { }
+}
 Check(Feeds.ValidUrl("HTTPS://münchen.example:443/a%20b"), "Valid internationalized host");
 foreach (var blocked in new[]
 {
@@ -188,6 +197,16 @@ if (args.Contains("--live"))
     });
     Console.WriteLine($"{results.Count(r => r.Source.Error is null)}/{results.Count} sources OK, {results.Sum(r => r.Stories.Count)} stories, {results.SelectMany(r => r.Stories).SelectMany(s => s.Profiles).Distinct().Count()} profiles");
     Check(results.Any(r => r.Stories.Count > 0), "No feeds returned articles");
+    if (args.Contains("--require-all"))
+    {
+        var deadline = DateTimeOffset.UtcNow.AddDays(-30);
+        var rejected = results.Where(r => r.Source.Error != null || r.Stories.Count == 0 ||
+            !r.Stories.Any(s => s.Published >= deadline && s.Published < s.Collected.AddSeconds(-3)) ||
+            r.Stories.Any(s => !Feeds.ValidUrl(s.Url) || s.SourceUrl != r.Source.Url)).Select(r => r.Source.Name).ToList();
+        Check(rejected.Count == 0, "Check failed, undated or stale feeds: " + string.Join(", ", rejected));
+        Console.WriteLine($"All {results.Count} returned recent dated entries and public HTTPS article URLs. " +
+            $"{results.SelectMany(r=>r.Stories).Select(s=>s.Url).Distinct().Count()} unique articles.");
+    }
     var conditional = results.FirstOrDefault(r => r.Source.ETag != null || r.Source.Modified != null);
     if (conditional != null)
     {

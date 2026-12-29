@@ -127,8 +127,8 @@ internal sealed partial class Dashboard
                 var name = Read("name", 80);
                 var feed = Read("url");
                 if (!Feeds.ValidUrl(feed)) throw new ArgumentException("Use the public HTTPS URL of an RSS or Atom feed.");
-                if (_store.Sources().Any(s => s.Url == feed)) throw new ArgumentException("That feed is already listed.");
-                _store.SaveSource(new Source(name, feed, Read("group", 50)));
+                if (_store.AddMissingSources([new Source(name, feed, Read("group", 50))]).Count == 0)
+                    throw new ArgumentException("That feed is already listed.");
                 if (_retryAfter == DateTimeOffset.MaxValue) _retryAfter = default;
                 Send(new { type = "added" });
                 await RefreshAsync();
@@ -144,12 +144,15 @@ internal sealed partial class Dashboard
                 if (!source.Enabled && op == "toggle" && _retryAfter == DateTimeOffset.MaxValue) _retryAfter = default;
                 await RefreshAsync();
                 break;
-            case "restoreFeeds":
-                var urls = _store.Sources().Select(s => s.Url).ToHashSet();
-                foreach (var s in Feeds.Defaults.Where(s => !urls.Contains(s.Url))) _store.SaveSource(s);
+            case "addDirectory":
+                var selection = Feeds.Selection(data.GetProperty("indexes").Deserialize<int[]>());
+                var added = _store.AddMissingSources(selection);
+                if (added.Count == 0) { Toast("These feeds are already in your library."); break; }
                 if (_retryAfter == DateTimeOffset.MaxValue) _retryAfter = default;
+                Send(new { type = "added" });
                 await RefreshAsync();
-                Toast("Missing built-in sources restored.");
+                if (!_scanning) await ScanAsync(added: added);
+                else Toast($"{added.Count} feeds added. Check them with Scan now after the current scan.");
                 break;
             case "png":
                 var b64 = Read("base64", 16 * 1024 * 1024);

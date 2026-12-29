@@ -7,6 +7,7 @@
     <BaseOutputPath>../../bin/verification/store/</BaseOutputPath>
   </PropertyGroup>
   <ItemGroup>
+    <EmbeddedResource Include="../../Web/feed-directory.json" LogicalName="UI.feed-directory.json" />
     <Compile Include="../../NotebookModels.cs" />
     <Compile Include="../../Models.cs" />
     <Compile Include="../../HistoryStore.cs" />

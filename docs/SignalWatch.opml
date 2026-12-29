@@ -1,0 +1,238 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<opml version="2.0">
+  <head>
+    <title>SignalWatch public feeds</title>
+  </head>
+  <body>
+    <outline text="AI &amp; autonomy">
+      <outline type="rss" text="Google DeepMind" title="Google DeepMind" xmlUrl="https://deepmind.google/blog/rss.xml" />
+      <outline type="rss" text="Hugging Face Blog" title="Hugging Face Blog" xmlUrl="https://huggingface.co/blog/feed.xml" />
+      <outline type="rss" text="i-SCOOP" title="i-SCOOP" xmlUrl="https://www.i-scoop.eu/feed/" />
+      <outline type="rss" text="Interconnects" title="Interconnects" xmlUrl="https://www.interconnects.ai/feed" />
+      <outline type="rss" text="Latent Space" title="Latent Space" xmlUrl="https://www.latent.space/feed" />
+      <outline type="rss" text="One Useful Thing" title="One Useful Thing" xmlUrl="https://www.oneusefulthing.org/feed" />
+      <outline type="rss" text="OpenAI News" title="OpenAI News" xmlUrl="https://openai.com/news/rss.xml" />
+      <outline type="rss" text="Raspberry Pi Foundation" title="Raspberry Pi Foundation" xmlUrl="https://www.raspberrypi.org/blog/feed/" />
+      <outline type="rss" text="Simon Willison’s Weblog" title="Simon Willison’s Weblog" xmlUrl="https://simonwillison.net/atom/everything/" />
+      <outline type="rss" text="The Robot Report" title="The Robot Report" xmlUrl="https://www.therobotreport.com/feed/" />
+    </outline>
+    <outline text="Biosecurity">
+      <outline type="rss" text="Africa CDC" title="Africa CDC" xmlUrl="https://africacdc.org/feed/" />
+      <outline type="rss" text="ECDC" title="ECDC" xmlUrl="https://www.ecdc.europa.eu/en/taxonomy/term/1307/feed" />
+      <outline type="rss" text="Health Policy Watch" title="Health Policy Watch" xmlUrl="https://healthpolicy-watch.news/feed/" />
+      <outline type="rss" text="Pan American Health Organization" title="Pan American Health Organization" xmlUrl="https://www.paho.org/en/rss.xml" />
+      <outline type="rss" text="ScienceDaily · Infectious diseases" title="ScienceDaily · Infectious diseases" xmlUrl="https://www.sciencedaily.com/rss/health_medicine/infectious_diseases.xml" />
+      <outline type="rss" text="STAT" title="STAT" xmlUrl="https://www.statnews.com/feed/" />
+      <outline type="rss" text="UK Health Security Agency" title="UK Health Security Agency" xmlUrl="https://www.gov.uk/government/organisations/uk-health-security-agency.atom" />
+      <outline type="rss" text="US FDA Press Announcements" title="US FDA Press Announcements" xmlUrl="https://www.fda.gov/about-fda/contact-fda/stay-informed/rss-feeds/press-releases/rss.xml" />
+    </outline>
+    <outline text="Critical infrastructure">
+      <outline type="rss" text="APNIC Blog" title="APNIC Blog" xmlUrl="https://blog.apnic.net/feed/" />
+      <outline type="rss" text="Canary Media" title="Canary Media" xmlUrl="https://www.canarymedia.com/feed" />
+      <outline type="rss" text="Carbon Brief" title="Carbon Brief" xmlUrl="https://www.carbonbrief.org/feed/" />
+      <outline type="rss" text="Clean Energy Wire" title="Clean Energy Wire" xmlUrl="https://www.cleanenergywire.org/rss.xml" />
+      <outline type="rss" text="Cloudflare" title="Cloudflare" xmlUrl="https://blog.cloudflare.com/rss/" />
+      <outline type="rss" text="Data Center Dynamics" title="Data Center Dynamics" xmlUrl="https://www.datacenterdynamics.com/en/rss/" />
+      <outline type="rss" text="Data Center Knowledge" title="Data Center Knowledge" xmlUrl="https://www.datacenterknowledge.com/rss.xml" />
+      <outline type="rss" text="Energy Storage News" title="Energy Storage News" xmlUrl="https://www.energy-storage.news/feed/" />
+      <outline type="rss" text="Fierce Network" title="Fierce Network" xmlUrl="https://www.fierce-network.com/rss/xml" />
+      <outline type="rss" text="GSMA Newsroom" title="GSMA Newsroom" xmlUrl="https://www.gsma.com/newsroom/feed/" />
+      <outline type="rss" text="InsideEVs" title="InsideEVs" xmlUrl="https://insideevs.com/rss/news/all/" />
+      <outline type="rss" text="International Telecommunication Union" title="International Telecommunication Union" xmlUrl="https://www.itu.int/hub/feed/" />
+      <outline type="rss" text="ISPreview" title="ISPreview" xmlUrl="https://www.ispreview.co.uk/index.php/feed" />
+      <outline type="rss" text="Light Reading" title="Light Reading" xmlUrl="https://www.lightreading.com/rss.xml" />
+      <outline type="rss" text="Mobile World Live" title="Mobile World Live" xmlUrl="https://www.mobileworldlive.com/feed/" />
+      <outline type="rss" text="NGMN Alliance" title="NGMN Alliance" xmlUrl="https://www.ngmn.org/feed" />
+      <outline type="rss" text="POWER Magazine" title="POWER Magazine" xmlUrl="https://www.powermag.com/feed/" />
+      <outline type="rss" text="pv magazine International" title="pv magazine International" xmlUrl="https://www.pv-magazine.com/feed/" />
+      <outline type="rss" text="Railway Gazette International" title="Railway Gazette International" xmlUrl="https://www.railwaygazette.com/rss" />
+      <outline type="rss" text="RCR Wireless News" title="RCR Wireless News" xmlUrl="https://www.rcrwireless.com/feed" />
+      <outline type="rss" text="Renewable Energy World" title="Renewable Energy World" xmlUrl="https://www.renewableenergyworld.com/feed/" />
+      <outline type="rss" text="RenewEconomy" title="RenewEconomy" xmlUrl="https://reneweconomy.com.au/feed/" />
+      <outline type="rss" text="RIPE Labs" title="RIPE Labs" xmlUrl="https://labs.ripe.net/rss/" />
+      <outline type="rss" text="Smart Cities Dive" title="Smart Cities Dive" xmlUrl="https://www.smartcitiesdive.com/feeds/news/" />
+      <outline type="rss" text="Solar Power World" title="Solar Power World" xmlUrl="https://www.solarpowerworldonline.com/feed/" />
+      <outline type="rss" text="Transportation Today" title="Transportation Today" xmlUrl="https://transportationtodaynews.com/feed/" />
+      <outline type="rss" text="US Department of Energy News" title="US Department of Energy News" xmlUrl="https://www.energy.gov/rss/energygov/2193718" />
+      <outline type="rss" text="Utility Dive" title="Utility Dive" xmlUrl="https://www.utilitydive.com/feeds/news/" />
+    </outline>
+    <outline text="Cybersecurity">
+      <outline type="rss" text="BleepingComputer" title="BleepingComputer" xmlUrl="https://www.bleepingcomputer.com/feed/" />
+      <outline type="rss" text="CISA News" title="CISA News" xmlUrl="https://www.cisa.gov/news.xml" />
+      <outline type="rss" text="CyberScoop" title="CyberScoop" xmlUrl="https://cyberscoop.com/feed/" />
+      <outline type="rss" text="Cybersecurity Dive" title="Cybersecurity Dive" xmlUrl="https://www.cybersecuritydive.com/feeds/news/" />
+      <outline type="rss" text="Infosecurity Magazine" title="Infosecurity Magazine" xmlUrl="https://www.infosecurity-magazine.com/rss/news/" />
+      <outline type="rss" text="KrebsOnSecurity" title="KrebsOnSecurity" xmlUrl="https://krebsonsecurity.com/feed/" />
+      <outline type="rss" text="Let’s Encrypt" title="Let’s Encrypt" xmlUrl="https://letsencrypt.org/feed.xml" />
+      <outline type="rss" text="Malwarebytes Labs" title="Malwarebytes Labs" xmlUrl="https://www.malwarebytes.com/blog/feed" />
+      <outline type="rss" text="Microsoft Security" title="Microsoft Security" xmlUrl="https://www.microsoft.com/en-us/security/blog/feed/" />
+      <outline type="rss" text="Schneier on Security" title="Schneier on Security" xmlUrl="https://www.schneier.com/feed/atom/" />
+      <outline type="rss" text="Security Magazine" title="Security Magazine" xmlUrl="https://www.securitymagazine.com/rss/15" />
+      <outline type="rss" text="SecurityWeek" title="SecurityWeek" xmlUrl="https://www.securityweek.com/feed/" />
+      <outline type="rss" text="The HIPAA Journal" title="The HIPAA Journal" xmlUrl="https://www.hipaajournal.com/feed/" />
+      <outline type="rss" text="The Record" title="The Record" xmlUrl="https://therecord.media/feed" />
+      <outline type="rss" text="Troy Hunt" title="Troy Hunt" xmlUrl="https://www.troyhunt.com/rss/" />
+      <outline type="rss" text="UK NCSC" title="UK NCSC" xmlUrl="https://www.ncsc.gov.uk/api/1/services/v1/news-rss-feed.xml" />
+      <outline type="rss" text="WIRED Security" title="WIRED Security" xmlUrl="https://www.wired.com/feed/category/security/latest/rss" />
+    </outline>
+    <outline text="Economic security">
+      <outline type="rss" text="Construction Dive" title="Construction Dive" xmlUrl="https://www.constructiondive.com/feeds/news/" />
+      <outline type="rss" text="ESG Today" title="ESG Today" xmlUrl="https://www.esgtoday.com/feed/" />
+      <outline type="rss" text="Federal Reserve Press Releases" title="Federal Reserve Press Releases" xmlUrl="https://www.federalreserve.gov/feeds/press_all.xml" />
+      <outline type="rss" text="Financial Times Technology" title="Financial Times Technology" xmlUrl="https://www.ft.com/technology?format=rss" />
+      <outline type="rss" text="FreightWaves" title="FreightWaves" xmlUrl="https://www.freightwaves.com/feed" />
+      <outline type="rss" text="Manufacturing Dive" title="Manufacturing Dive" xmlUrl="https://www.manufacturingdive.com/feeds/news/" />
+      <outline type="rss" text="Payments Dive" title="Payments Dive" xmlUrl="https://www.paymentsdive.com/feeds/news/" />
+      <outline type="rss" text="PV Tech" title="PV Tech" xmlUrl="https://www.pv-tech.org/feed/" />
+      <outline type="rss" text="Supply Chain Dive" title="Supply Chain Dive" xmlUrl="https://www.supplychaindive.com/feeds/news/" />
+      <outline type="rss" text="TechCabal" title="TechCabal" xmlUrl="https://techcabal.com/feed/" />
+      <outline type="rss" text="US Securities and Exchange Commission" title="US Securities and Exchange Commission" xmlUrl="https://www.sec.gov/news/pressreleases.rss" />
+    </outline>
+    <outline text="Emerging tech">
+      <outline type="rss" text="Ars Technica" title="Ars Technica" xmlUrl="https://arstechnica.com/feed/" />
+      <outline type="rss" text="BBC News Technology" title="BBC News Technology" xmlUrl="https://feeds.bbci.co.uk/news/technology/rss.xml" />
+      <outline type="rss" text="Berkeley News" title="Berkeley News" xmlUrl="https://news.berkeley.edu/feed/" />
+      <outline type="rss" text="Caltech News" title="Caltech News" xmlUrl="https://www.caltech.edu/about/news/rss" />
+      <outline type="rss" text="CleanTechnica" title="CleanTechnica" xmlUrl="https://cleantechnica.com/feed/" />
+      <outline type="rss" text="Digital Trends" title="Digital Trends" xmlUrl="https://www.digitaltrends.com/feed/" />
+      <outline type="rss" text="Engadget" title="Engadget" xmlUrl="https://www.engadget.com/rss.xml" />
+      <outline type="rss" text="Google AI" title="Google AI" xmlUrl="https://blog.google/innovation-and-ai/technology/ai/rss/" />
+      <outline type="rss" text="Harvard Gazette" title="Harvard Gazette" xmlUrl="https://news.harvard.edu/gazette/feed/" />
+      <outline type="rss" text="IEEE Spectrum" title="IEEE Spectrum" xmlUrl="https://spectrum.ieee.org/feeds/feed.rss" />
+      <outline type="rss" text="MIT News" title="MIT News" xmlUrl="https://news.mit.edu/rss/research" />
+      <outline type="rss" text="MIT Technology Review" title="MIT Technology Review" xmlUrl="https://www.technologyreview.com/feed/" />
+      <outline type="rss" text="NASA" title="NASA" xmlUrl="https://www.nasa.gov/feed/" />
+      <outline type="rss" text="NIST" title="NIST" xmlUrl="https://www.nist.gov/news-events/news/rss.xml" />
+      <outline type="rss" text="Quanta Magazine" title="Quanta Magazine" xmlUrl="https://www.quantamagazine.org/feed/" />
+      <outline type="rss" text="Quantum Computing Report" title="Quantum Computing Report" xmlUrl="https://quantumcomputingreport.com/feed/" />
+      <outline type="rss" text="Rest of World" title="Rest of World" xmlUrl="https://restofworld.org/feed/" />
+      <outline type="rss" text="Science Magazine News" title="Science Magazine News" xmlUrl="https://www.science.org/rss/news_current.xml" />
+      <outline type="rss" text="Science News" title="Science News" xmlUrl="https://www.sciencenews.org/feed/" />
+      <outline type="rss" text="Spaceflight Now" title="Spaceflight Now" xmlUrl="https://www.spaceflightnow.com/feed/" />
+      <outline type="rss" text="SpaceNews" title="SpaceNews" xmlUrl="https://spacenews.com/feed/" />
+      <outline type="rss" text="Tech Xplore" title="Tech Xplore" xmlUrl="https://techxplore.com/rss-feed/" />
+      <outline type="rss" text="The Planetary Society" title="The Planetary Society" xmlUrl="https://www.planetary.org/rss/articles" />
+      <outline type="rss" text="The Quantum Insider" title="The Quantum Insider" xmlUrl="https://thequantuminsider.com/feed/" />
+      <outline type="rss" text="The Register" title="The Register" xmlUrl="https://www.theregister.com/headlines.atom" />
+      <outline type="rss" text="The Verge" title="The Verge" xmlUrl="https://www.theverge.com/rss/index.xml" />
+      <outline type="rss" text="Universe Today" title="Universe Today" xmlUrl="https://www.universetoday.com/feed/" />
+      <outline type="rss" text="University of Cambridge News" title="University of Cambridge News" xmlUrl="https://www.cam.ac.uk/news/feed" />
+      <outline type="rss" text="University of Michigan News" title="University of Michigan News" xmlUrl="https://news.umich.edu/feed/" />
+      <outline type="rss" text="US National Science Foundation" title="US National Science Foundation" xmlUrl="https://www.nsf.gov/rss/rss_www_news.xml" />
+    </outline>
+    <outline text="Hardware">
+      <outline type="rss" text="9to5Mac" title="9to5Mac" xmlUrl="https://9to5mac.com/feed/" />
+      <outline type="rss" text="All About Circuits" title="All About Circuits" xmlUrl="https://www.allaboutcircuits.com/rss/" />
+      <outline type="rss" text="Android Police" title="Android Police" xmlUrl="https://www.androidpolice.com/feed/" />
+      <outline type="rss" text="Apple Newsroom" title="Apple Newsroom" xmlUrl="https://www.apple.com/newsroom/rss-feed.rss" />
+      <outline type="rss" text="Arduino Blog" title="Arduino Blog" xmlUrl="https://blog.arduino.cc/feed/" />
+      <outline type="rss" text="Arm Newsroom" title="Arm Newsroom" xmlUrl="https://www.arm.com/blogs/blueprint/feed" />
+      <outline type="rss" text="Bluetooth SIG" title="Bluetooth SIG" xmlUrl="https://www.bluetooth.com/feed/" />
+      <outline type="rss" text="CNX Software" title="CNX Software" xmlUrl="https://www.cnx-software.com/feed/" />
+      <outline type="rss" text="Connectivity Standards Alliance" title="Connectivity Standards Alliance" xmlUrl="https://csa-iot.org/feed/" />
+      <outline type="rss" text="Digital Photography Review" title="Digital Photography Review" xmlUrl="https://www.dpreview.com/feeds/news.xml" />
+      <outline type="rss" text="EE Journal" title="EE Journal" xmlUrl="https://www.eejournal.com/feed/" />
+      <outline type="rss" text="EE Times" title="EE Times" xmlUrl="https://www.eetimes.com/feed/" />
+      <outline type="rss" text="Electronics Weekly" title="Electronics Weekly" xmlUrl="https://www.electronicsweekly.com/feed/" />
+      <outline type="rss" text="Electronics-Lab" title="Electronics-Lab" xmlUrl="https://www.electronics-lab.com/feed/" />
+      <outline type="rss" text="Embedded.com" title="Embedded.com" xmlUrl="https://www.embedded.com/feed/" />
+      <outline type="rss" text="Fairphone Blog" title="Fairphone Blog" xmlUrl="https://www.fairphone.com/en/feed/" />
+      <outline type="rss" text="iFixit News" title="iFixit News" xmlUrl="https://www.ifixit.com/News/feed" />
+      <outline type="rss" text="MedTech Dive" title="MedTech Dive" xmlUrl="https://www.medtechdive.com/feeds/news/" />
+      <outline type="rss" text="Notebookcheck" title="Notebookcheck" xmlUrl="https://www.notebookcheck.net/News.152.100.html?type=100" />
+      <outline type="rss" text="NVIDIA Blog" title="NVIDIA Blog" xmlUrl="https://blogs.nvidia.com/feed/" />
+      <outline type="rss" text="PCWorld" title="PCWorld" xmlUrl="https://www.pcworld.com/feed" />
+      <outline type="rss" text="Phoronix" title="Phoronix" xmlUrl="https://www.phoronix.com/rss.php" />
+      <outline type="rss" text="Raspberry Pi News" title="Raspberry Pi News" xmlUrl="https://www.raspberrypi.com/news/feed/" />
+      <outline type="rss" text="Road to VR" title="Road to VR" xmlUrl="https://www.roadtovr.com/feed/" />
+      <outline type="rss" text="Samsung Global Newsroom" title="Samsung Global Newsroom" xmlUrl="https://news.samsung.com/global/feed" />
+      <outline type="rss" text="Semiconductor Engineering" title="Semiconductor Engineering" xmlUrl="https://semiengineering.com/feed/" />
+      <outline type="rss" text="ServeTheHome" title="ServeTheHome" xmlUrl="https://www.servethehome.com/feed/" />
+      <outline type="rss" text="TechCrunch · Hardware" title="TechCrunch · Hardware" xmlUrl="https://techcrunch.com/category/hardware/feed/" />
+      <outline type="rss" text="TechSpot" title="TechSpot" xmlUrl="https://www.techspot.com/backend.xml" />
+      <outline type="rss" text="Tom's Hardware" title="Tom's Hardware" xmlUrl="https://www.tomshardware.com/feeds.xml" />
+      <outline type="rss" text="US Consumer Product Safety Commission Recalls" title="US Consumer Product Safety Commission Recalls" xmlUrl="https://www.cpsc.gov/Newsroom/CPSC-RSS-Feed/Recalls-RSS" />
+    </outline>
+    <outline text="Identity &amp; privacy">
+      <outline type="rss" text="404 Media" title="404 Media" xmlUrl="https://www.404media.co/rss/" />
+      <outline type="rss" text="Access Now" title="Access Now" xmlUrl="https://www.accessnow.org/feed/" />
+      <outline type="rss" text="Biometric Update" title="Biometric Update" xmlUrl="https://www.biometricupdate.com/feed" />
+      <outline type="rss" text="CNIL France" title="CNIL France" xmlUrl="https://www.cnil.fr/fr/rss" />
+      <outline type="rss" text="Digital Rights Foundation" title="Digital Rights Foundation" xmlUrl="https://www.digitalrightsfoundation.pk/feed/" />
+      <outline type="rss" text="EFF" title="EFF" xmlUrl="https://www.eff.org/rss/updates.xml" />
+      <outline type="rss" text="Electronic Privacy Information Center" title="Electronic Privacy Information Center" xmlUrl="https://epic.org/feed/" />
+      <outline type="rss" text="European Digital Rights" title="European Digital Rights" xmlUrl="https://edri.org/feed/" />
+      <outline type="rss" text="FIDO Alliance" title="FIDO Alliance" xmlUrl="https://fidoalliance.org/feed/" />
+      <outline type="rss" text="Mozilla Blog" title="Mozilla Blog" xmlUrl="https://blog.mozilla.org/en/feed/" />
+      <outline type="rss" text="noyb" title="noyb" xmlUrl="https://noyb.eu/en/rss.xml" />
+      <outline type="rss" text="Office of the Privacy Commissioner of Canada" title="Office of the Privacy Commissioner of Canada" xmlUrl="https://www.priv.gc.ca/en/rss/news/" />
+      <outline type="rss" text="Open Rights Group" title="Open Rights Group" xmlUrl="https://www.openrightsgroup.org/feed/" />
+      <outline type="rss" text="OpenID Foundation" title="OpenID Foundation" xmlUrl="https://openid.net/feed/" />
+      <outline type="rss" text="Privacy Guides News" title="Privacy Guides News" xmlUrl="https://www.privacyguides.org/news/rss/" />
+      <outline type="rss" text="Privacy International" title="Privacy International" xmlUrl="https://www.privacyinternational.org/rss.xml" />
+      <outline type="rss" text="Proton Blog" title="Proton Blog" xmlUrl="https://proton.me/blog/feed" />
+      <outline type="rss" text="Tor Project Blog" title="Tor Project Blog" xmlUrl="https://blog.torproject.org/rss.xml" />
+    </outline>
+    <outline text="Policy &amp; trust">
+      <outline type="rss" text="ARTICLE 19" title="ARTICLE 19" xmlUrl="https://www.article19.org/feed/" />
+      <outline type="rss" text="Center for Data Innovation" title="Center for Data Innovation" xmlUrl="https://datainnovation.org/feed/" />
+      <outline type="rss" text="European Commission Press Corner" title="European Commission Press Corner" xmlUrl="https://ec.europa.eu/commission/presscorner/api/rss" />
+      <outline type="rss" text="European Data Protection Board" title="European Data Protection Board" xmlUrl="https://www.edpb.europa.eu/feed/news_en" />
+      <outline type="rss" text="FedScoop" title="FedScoop" xmlUrl="https://fedscoop.com/feed/" />
+      <outline type="rss" text="Freedom House" title="Freedom House" xmlUrl="https://freedomhouse.org/rss.xml" />
+      <outline type="rss" text="Full Fact" title="Full Fact" xmlUrl="https://fullfact.org/feed/" />
+      <outline type="rss" text="Google Search Central Blog" title="Google Search Central Blog" xmlUrl="https://developers.google.com/search/blog/feed.xml" />
+      <outline type="rss" text="Internet Governance Project" title="Internet Governance Project" xmlUrl="https://www.internetgovernance.org/feed/" />
+      <outline type="rss" text="Internet Policy Review" title="Internet Policy Review" xmlUrl="https://policyreview.info/feed" />
+      <outline type="rss" text="Internet Society" title="Internet Society" xmlUrl="https://www.internetsociety.org/feed/" />
+      <outline type="rss" text="Nieman Journalism Lab" title="Nieman Journalism Lab" xmlUrl="https://www.niemanlab.org/feed/" />
+      <outline type="rss" text="Open Source Initiative" title="Open Source Initiative" xmlUrl="https://opensource.org/feed/" />
+      <outline type="rss" text="Oxford Internet Institute" title="Oxford Internet Institute" xmlUrl="https://www.oii.ox.ac.uk/feed/" />
+      <outline type="rss" text="Pew Research Center" title="Pew Research Center" xmlUrl="https://www.pewresearch.org/feed/" />
+      <outline type="rss" text="ProPublica" title="ProPublica" xmlUrl="https://www.propublica.org/feeds/propublica/main" />
+      <outline type="rss" text="Search Engine Journal" title="Search Engine Journal" xmlUrl="https://www.searchenginejournal.com/feed/" />
+      <outline type="rss" text="Social Media Today" title="Social Media Today" xmlUrl="https://www.socialmediatoday.com/feeds/news/" />
+      <outline type="rss" text="StateScoop" title="StateScoop" xmlUrl="https://statescoop.com/feed/" />
+      <outline type="rss" text="Techdirt" title="Techdirt" xmlUrl="https://www.techdirt.com/feed/" />
+      <outline type="rss" text="UK Department for Science, Innovation and Technology" title="UK Department for Science, Innovation and Technology" xmlUrl="https://www.gov.uk/government/organisations/department-for-science-innovation-and-technology.atom" />
+      <outline type="rss" text="UK Government Digital Service" title="UK Government Digital Service" xmlUrl="https://gds.blog.gov.uk/feed/" />
+      <outline type="rss" text="United Nations Foundation" title="United Nations Foundation" xmlUrl="https://unfoundation.org/feed/" />
+    </outline>
+    <outline text="Public health">
+      <outline type="rss" text="Direct Relief" title="Direct Relief" xmlUrl="https://www.directrelief.org/feed/" />
+      <outline type="rss" text="Fierce Healthcare" title="Fierce Healthcare" xmlUrl="https://www.fiercehealthcare.com/rss/xml" />
+      <outline type="rss" text="Healthcare Dive" title="Healthcare Dive" xmlUrl="https://www.healthcaredive.com/feeds/news/" />
+      <outline type="rss" text="KFF Health News" title="KFF Health News" xmlUrl="https://kffhealthnews.org/feed/" />
+      <outline type="rss" text="Médecins Sans Frontières" title="Médecins Sans Frontières" xmlUrl="https://www.msf.org/rss/all" />
+      <outline type="rss" text="New Scientist Health" title="New Scientist Health" xmlUrl="https://www.newscientist.com/subject/health/feed/" />
+      <outline type="rss" text="NHS England News" title="NHS England News" xmlUrl="https://www.england.nhs.uk/feed/" />
+      <outline type="rss" text="Our World in Data" title="Our World in Data" xmlUrl="https://ourworldindata.org/atom.xml" />
+      <outline type="rss" text="The BMJ" title="The BMJ" xmlUrl="https://www.bmj.com/rss/recent.xml" />
+      <outline type="rss" text="The Conversation US Health" title="The Conversation US Health" xmlUrl="https://theconversation.com/us/health/articles.atom" />
+      <outline type="rss" text="UN News Health" title="UN News Health" xmlUrl="https://news.un.org/feed/subscribe/en/news/topic/health/feed/rss.xml" />
+      <outline type="rss" text="US FDA Recalls" title="US FDA Recalls" xmlUrl="https://www.fda.gov/about-fda/contact-fda/stay-informed/rss-feeds/recalls/rss.xml" />
+    </outline>
+    <outline text="Software &amp; cloud">
+      <outline type="rss" text="AWS News Blog" title="AWS News Blog" xmlUrl="https://aws.amazon.com/blogs/aws/feed/" />
+      <outline type="rss" text="CIO Dive" title="CIO Dive" xmlUrl="https://www.ciodive.com/feeds/news/" />
+      <outline type="rss" text="Cloud Native Computing Foundation" title="Cloud Native Computing Foundation" xmlUrl="https://www.cncf.io/feed/" />
+      <outline type="rss" text="GitHub Blog" title="GitHub Blog" xmlUrl="https://github.blog/feed/" />
+      <outline type="rss" text="Go Blog" title="Go Blog" xmlUrl="https://go.dev/blog/feed.atom" />
+      <outline type="rss" text="InfoQ" title="InfoQ" xmlUrl="https://www.infoq.com/feed/" />
+      <outline type="rss" text="Internet Engineering Task Force Blog" title="Internet Engineering Task Force Blog" xmlUrl="https://www.ietf.org/blog/feed/" />
+      <outline type="rss" text="Kubernetes Blog" title="Kubernetes Blog" xmlUrl="https://kubernetes.io/feed.xml" />
+      <outline type="rss" text="Linux Foundation Press Releases" title="Linux Foundation Press Releases" xmlUrl="https://www.linuxfoundation.org/press/rss.xml" />
+      <outline type="rss" text="Linux.com" title="Linux.com" xmlUrl="https://www.linux.com/feed/" />
+      <outline type="rss" text="LWN.net" title="LWN.net" xmlUrl="https://lwn.net/headlines/rss" />
+      <outline type="rss" text="Microsoft Azure Blog" title="Microsoft Azure Blog" xmlUrl="https://azure.microsoft.com/en-us/blog/feed/" />
+      <outline type="rss" text="PostgreSQL News" title="PostgreSQL News" xmlUrl="https://www.postgresql.org/news.rss" />
+      <outline type="rss" text="Python Insider" title="Python Insider" xmlUrl="https://blog.python.org/feeds/posts/default" />
+      <outline type="rss" text="Red Hat Blog" title="Red Hat Blog" xmlUrl="https://www.redhat.com/en/rss/blog" />
+      <outline type="rss" text="Rust Blog" title="Rust Blog" xmlUrl="https://blog.rust-lang.org/feed.xml" />
+      <outline type="rss" text="The Document Foundation Blog" title="The Document Foundation Blog" xmlUrl="https://blog.documentfoundation.org/feed/" />
+      <outline type="rss" text="The New Stack" title="The New Stack" xmlUrl="https://thenewstack.io/feed/" />
+      <outline type="rss" text="W3C Blog" title="W3C Blog" xmlUrl="https://www.w3.org/blog/feed/" />
+      <outline type="rss" text="WordPress News" title="WordPress News" xmlUrl="https://wordpress.org/news/feed/" />
+    </outline>
+  </body>
+</opml>

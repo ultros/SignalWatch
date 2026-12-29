@@ -86,18 +86,23 @@ console.log('Discovery checks passed for daily choices, convergence, story paths
 // Structural checks only. The published directory was also tested with the live collector.
 const directory=JSON.parse(fs.readFileSync(path.join(root,'feed-directory.json'),'utf8'));
 const ranked=fs.readFileSync(path.join(root,'../docs/NEXT-100.md'),'utf8').split(/\r?\n/).filter(t=>/^\| \d+ \|/.test(t));
-const defaults=fs.readFileSync(path.join(root,'../Feeds.cs'),'utf8').split('private const int MaxFeedBytes')[0];
-assert.equal(directory.length,100);
+const guide=fs.readFileSync(path.join(root,'../docs/FEEDS.md'),'utf8');
+const opml=fs.readFileSync(path.join(root,'../docs/SignalWatch.opml'),'utf8');
+assert.equal(directory.length,208);
+assert.equal((opml.match(/xmlUrl=/g)||[]).length,directory.length);
 assert.equal(ranked.length,100);
-assert.equal(new Set(directory.map(s=>s.url)).size,100);
-assert.equal(new Set(directory.map(s=>s.name)).size,100);
+assert.equal(directory.filter(s=>s.core).length,24);
+assert.ok(directory.slice(-24).every(s=>s.core));
+assert.equal(new Set(directory.map(s=>new URL(s.url).href)).size,directory.length);
+assert.equal(new Set(directory.map(s=>s.name)).size,directory.length);
 assert.equal(new Set(directory.map(s=>s.group)).size,11);
 directory.forEach(({name,url,group,why},i)=>{
  const u=new URL(url);
  assert.ok(u.protocol==='https:'&&!u.username&&!u.password&&!u.hash);
- assert.ok(!defaults.includes('"'+url+'"'));
+ assert.ok(opml.includes('xmlUrl="'+url.replaceAll('&','&amp;')+'"'));
+ assert.ok(guide.includes('['+name+']('+url+')'));
  assert.ok(name.length<=80&&group.length<=50&&why.length>20);
- assert.equal(ranked[i],'| '+(i+1)+' | ['+name+']('+url+') | '+group+' | '+why+' |');
+ if(i<100)assert.equal(ranked[i],'| '+(i+1)+' | ['+name+']('+url+') | '+group+' | '+why+' |');
 });
-console.log('All 100 optional feed entries match the ranking and are distinct from the built-in feeds.');
+console.log('The entire directory has distinct public HTTPS URLs and the first 100 match the ranking.');
 
