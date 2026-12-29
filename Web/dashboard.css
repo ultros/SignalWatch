@@ -47,17 +47,13 @@ select,input{font-size:13px;background:#0d1724;padding:0 10px}
 select{cursor:pointer;max-width:220px;text-overflow:ellipsis}
 input::placeholder{color:#7e95ad}
 #sidebar{grid-row:1/3;background:var(--side);border-right:1px solid var(--soft);display:flex;flex-direction:column;overflow:hidden}
-.brand{display:flex;align-items:center;gap:10px;padding:0 20px;height:var(--head);flex-shrink:0;font-weight:700;font-size:21px;letter-spacing:-.65px}
-.brand svg{color:var(--accent);filter:drop-shadow(0 0 8px #2fdfc536)}
 .links{overflow-y:auto;padding:0 12px;flex:1}
 .links .label{padding:25px 13px 11px;letter-spacing:1.6px;color:#7288a1;font-size:10px}
 .nav{display:flex;align-items:center;gap:13px;color:#a3b4ca;font-weight:500;border-radius:7px;padding:0 14px;width:100%;height:42px;margin-bottom:4px}
-.nav:hover,.branch:hover,.trend-row:hover,.ring-list button:hover{background:#152334;color:var(--text)}
+.nav:hover,.branch:hover,.ring-list button:hover{background:#152334;color:var(--text)}
 .nav.active{background:#103438;color:var(--accent);box-shadow:inset 3px 0 #45e1c4;font-weight:600}
 .badge{margin-left:auto;font-size:11px;padding:1px 6px;border-radius:6px;background:#223346}
 .side-end{padding:10px 12px 0}
-.system{margin:12px 6px 0;border-top:1px solid var(--line);padding:20px 8px 22px;font-size:13px}
-.next{font-size:12px;color:var(--dim);margin:5px 0 0 18px}
 .light,.dot{display:inline-block;width:8px;height:8px;background:var(--tone);border-radius:50%;flex-shrink:0}
 .light{box-shadow:0 0 0 4px #3cddbe12,0 0 10px #53ffcc55}
 .light.idle{background:#ffc26e;box-shadow:none}
@@ -67,12 +63,8 @@ header h1{white-space:nowrap;margin-right:10px}
 .search input{background:none;border:none;flex:1;padding:0;outline:none}
 .search:focus-within{border-color:var(--accent)}
 kbd{font:11px 'Segoe UI';border:1px solid #334459;padding:1px 5px;border-radius:4px}
-.clock{font:12px var(--mono);color:#9ab0c6;white-space:nowrap;padding:0 5px}
-.window-tools{display:flex;align-items:center;border-left:1px solid var(--line);padding-left:9px}
-body.windowed header,body.windowed .brand{app-region:drag}
-header button,header label,header input,.window-tools{app-region:no-drag}
-.window-tools svg{width:15px}
-.win-close:hover{background:#b63449}
+body.windowed header{app-region:drag}
+header button,header label,header input{app-region:no-drag}
 .bell{position:relative}
 .bell .light{position:absolute;top:3px;right:5px;width:6px;height:6px}
 #scan{min-width:109px}
@@ -88,38 +80,9 @@ main{min-height:0;overflow:auto;padding:var(--gap) var(--pad) var(--pad)}
 .tabs button{font-size:12px;font-weight:500;padding:5px 11px;color:var(--dim);border-radius:4px;white-space:nowrap}
 .tabs button:hover{color:var(--text)}
 .tabs .selected{background:#203548;color:#e5f2ff}
-.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--gap)}
-.metric{position:relative;padding:16px 20px;min-height:114px;background:linear-gradient(117deg,#111e2e,var(--panel))}
-.metric:hover{border-color:var(--tone)}
-.metric-name{display:flex;align-items:center;gap:9px;font-size:13.5px;font-weight:550;color:#c3d3e4}
-.metric-name svg{color:var(--tone)}
-.metric-note{margin-top:2px;color:var(--dim);font-size:12px}
-.value{font-size:32px;font-weight:650;line-height:1.25;letter-spacing:-1px;margin-top:5px}
-.value .muted{font-size:18px;font-weight:500}
 .spark{width:39%;height:40px;position:absolute;bottom:22px;right:6%}
-.uptime{position:absolute;right:6%;bottom:24px;display:flex;gap:3px;width:38%;height:32px}
-.uptime span{background:#2b4054;flex:1;border-radius:2px}
-.uptime .on{background:#72acff}
-.uptime .off{background:#ff7e80}
-.features{display:grid;grid-template-columns:minmax(0,1.78fr) minmax(350px,1fr);gap:var(--gap);height:clamp(333px,39vh,490px)}
-.features .field-chart{display:none}
-.map,.topics-card{display:flex;flex-direction:column}
-.map .panel-head{background:#101b29}
-.map .tabs button{font:11px var(--mono);padding:5px 9px}
-.map .selected{background:#153b40;color:var(--accent)}
-.map-body{position:relative;flex:1;background:radial-gradient(ellipse at 50% 47%,#112639,#0b1522 78%);overflow:hidden;border-top:1px solid var(--soft)}
-.world{display:block;width:100%;height:100%;position:absolute;inset:0;touch-action:none}
 .map-tip{position:absolute;border-radius:6px;background:#08121cf2;color:white;padding:6px 10px;pointer-events:none;border:1px solid #34536e;font-size:12px;z-index:2}
-.legend{position:absolute;bottom:12px;left:16px;color:var(--dim);font-size:11px;display:flex;align-items:center;gap:13px;background:#091421de;padding:6px 10px;border:1px solid var(--soft);border-radius:6px;pointer-events:none}
-.legend .row{gap:6px}
-.map-zoom{position:absolute;right:13px;bottom:12px;display:grid;gap:2px;padding:2px;background:#101f30;border:1px solid #294056;border-radius:6px}
-.map-zoom .tool{width:26px;height:25px;color:#c6d5e4}
-.map-zoom svg{width:14px}
-.trend-list{display:grid;grid-template-rows:repeat(6,minmax(0,1fr));flex:1;padding:0 10px 5px}
-.trend-row{display:grid;align-items:center;gap:12px;grid-template-columns:8px minmax(0,1fr) 22% 32px 54px;padding:0 10px;border-top:1px solid var(--line);font-size:13.5px;font-weight:520}
 .spark.mini{position:static;width:85px;height:26px}
-.trend-row .mini{width:100%}
-.trend-row .num,.trend-row .delta{text-align:right}
 .delta{font:12px var(--mono);color:var(--accent)}
 .delta.neg{color:#ff8a91}
 .ring-body{display:flex;flex-direction:column;align-items:center;padding:3px 18px 18px;gap:14px}
@@ -188,26 +151,15 @@ dialog::backdrop{background:#02060caa;backdrop-filter:blur(3px)}
 #toast.visible{opacity:1;transform:translate(-50%,0)}
 @media(min-width:1800px){
  :root{--rail:230px;--head:76px}
- .features{grid-template-columns:minmax(0,1.75fr) 1fr minmax(315px,.68fr);height:clamp(390px,40vh,550px)}
- .features .field-chart{display:flex;flex-direction:column}
- .features .ring-body{min-height:0}
- .features .ring{height:clamp(110px,13vh,165px)}
- .features .ring-list button{padding-block:4px}
- .metric{padding:19px 23px}
  .story{min-height:55px}
  .headline{font-size:15px}
 }
 @media(max-width:1430px){
  :root{--rail:191px;--head:62px}
- .brand{padding:0 16px;font-size:20px}
  .links{padding:0 9px}
  .nav{padding:0 11px;gap:10px;font-size:13.5px}
  header{gap:9px}
- .metric{padding:14px 16px;min-height:108px}
- .metric-note{font-size:11.5px}
- .metric .spark,.uptime{width:34%;bottom:25px}
  .story-columns{gap:10px;grid-template-columns:50px minmax(0,1fr) 15% 14% 75px 30px}
- .trend-row{font-size:13px;gap:8px;grid-template-columns:8px minmax(0,1fr) 20% 26px 48px}
  .panel-head{padding:0 16px}
  .trends-layout{grid-template-columns:minmax(0,1fr) 275px}
  td,th{padding:9px 11px}
@@ -216,40 +168,29 @@ dialog::backdrop{background:#02060caa;backdrop-filter:blur(3px)}
  :root{--head:59px;--gap:13px}
  .links .label{padding-top:15px;padding-bottom:7px}
  .nav{height:36px;margin-bottom:3px}
- .system{padding:14px 6px}
  .panel-head{min-height:49px}
- .metric{min-height:95px;padding-block:11px}
- .value{font-size:27px}
- .features{height:clamp(275px,38vh,320px)}
  .story{min-height:45px}
- .metric .spark,.uptime{bottom:22px;height:30px}
 }
 @media(max-width:1270px){
  :root{--rail:68px;--pad:16px;--gap:13px}
- .brand-text,.nav-label,.links .label,.next,.badge,.clock{display:none}
- .nav,.brand,.system .row{justify-content:center}
+ #sidebar .nav-label,#sidebar .links .label,#sidebar .badge,#sidebar .fill{display:none}
+ .nav{justify-content:center}
  .nav{margin-bottom:6px}
  .links{padding:14px 10px}
  .story-columns{padding-inline:14px}
- .home .features{grid-template-columns:minmax(0,1.6fr) minmax(326px,1fr)}
  .panel-head>.small{display:none}
  .search{width:28vw}
- .metric-name{font-size:13px}
 }
 @media(max-width:1060px){
  header{gap:6px}
  header h1{font-size:19px}
  .search{width:23vw}
- .metric{padding:12px}
  .uptime{gap:2px}
- .metric .spark,.uptime{width:28%;right:5%;bottom:32px;height:26px}
  .story-columns{grid-template-columns:41px minmax(0,1fr) 16% 13% 62px 28px}
- .trend-row{padding-inline:6px}
  .trends-layout{display:flex;flex-direction:column;align-items:stretch}
  .trends-layout .stack{flex-direction:row}
  .trends-layout .panel{flex:1}
  .two-cols{grid-template-columns:1fr}
- .home .features{grid-template-columns:minmax(0,1.6fr) 310px}
  .nav{height:34px}
 }
 

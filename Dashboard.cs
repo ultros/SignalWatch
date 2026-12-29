@@ -17,7 +17,8 @@ internal sealed partial class Dashboard : Form
     private readonly bool _verify;
     private readonly ToolStripMenuItem _pause;
     private bool _ready, _quitting;
-    private int _mode;
+    private int _mode = 1;
+    private bool _refitPending;
     private Rectangle _normal;
     private int _beforeFullscreen = 1;
 
@@ -29,10 +30,17 @@ internal sealed partial class Dashboard : Form
         _database = Path.Combine(folder, "signals.sqlite");
         _store = new Store(_database, Feeds.Defaults);
         _config = _store.Settings();
+        // 1.0 and 1.1 always saved FullScreen=false for the old default.
+        // Apply the new launch default once and preserve subsequent user choices.
+        if (!_config.HasDisplayPreference)
+        {
+            _config = _config with { FullScreen = true, HasDisplayPreference = true };
+            _store.SaveSettings(_config);
+        }
         Text = "SignalWatch";
         Icon = new Icon(typeof(Dashboard).Assembly.GetManifestResourceStream("SignalWatch.ico")!);
         AutoScaleMode = AutoScaleMode.Dpi;
-        BackColor = Color.FromArgb(9, 15, 25);
+        BackColor = Color.FromArgb(2, 9, 13);
         FormBorderStyle = FormBorderStyle.None;
         StartPosition = FormStartPosition.Manual;
         var area = Screen.FromPoint(Cursor.Position).WorkingArea;
@@ -41,7 +49,6 @@ internal sealed partial class Dashboard : Form
         var height = Math.Min(920, area.Height * 9 / 10);
         _normal = new Rectangle(area.X + (area.Width - width) / 2, area.Y + (area.Height - height) / 2, width, height);
         Bounds = _normal;
-        SetMode(_config.FullScreen ? 2 : 1);
         if (verify)
         {
             Bounds = new Rectangle(-8000, 0, 1600, 960);
@@ -56,6 +63,7 @@ internal sealed partial class Dashboard : Form
         _view = new WebView2 { Dock = DockStyle.Fill, DefaultBackgroundColor = BackColor, AllowExternalDrop = false };
         Controls.Add(_view);
         BuildMenu();
+        SetMode(verify || _config.FullScreen ? 2 : 1);
         var menu = new ContextMenuStrip();
         menu.Items.Add("Open SignalWatch", null, (_, _) => RestoreWindow());
         menu.Items.Add("Scan now", null, async (_, _) => { if (_ready) await ScanAsync(); });
@@ -82,8 +90,11 @@ internal sealed partial class Dashboard : Form
             else Send(new { type = "route", page = "alerts" });
         };
         _clock.Tick += (_, _) => Tick();
+        VisibleChanged += (_, _) => Send(new { type = "visibility", visible = Visible });
         Shown += async (_, _) =>
         {
+            // Per-monitor DPI scaling can change the bounds during window creation.
+            FitToDisplay();
             try { await StartBrowserAsync(); }
             catch (Exception ex) { FailStart(ex); }
         };
@@ -143,33 +154,89 @@ internal sealed partial class Dashboard : Form
     private void SetMode(int mode)
     {
         if (_mode == 0 && mode != 0) _normal = Bounds;
-        var screen = Screen.FromControl(this);
         if (mode == 2 && _mode != 2) _beforeFullscreen = _mode;
         _mode = mode;
-        if (_maximize != null)
+        SuspendLayout();
+        try
         {
-            _maximize.Text = mode == 1 ? "\uE923" : "\uE922";
-            _maximize.AccessibleName = _maximize.ToolTipText = mode == 1 ? "Restore" : "Maximize";
+            _bar.Visible = mode != 2;
+            _maximize.Text = mode == 0 ? "\uE922" : "\uE923";
+            _maximize.AccessibleName = _maximize.ToolTipText =
+                mode switch { 0 => "Maximize", 1 => "Restore", _ => "Exit full screen" };
+            Padding = new Padding(mode == 0 ? 5 : 0);
+            FitToDisplay();
         }
-        Padding = new Padding(mode == 0 ? 5 : 0);
-        Bounds = mode switch { 2 => screen.Bounds, 1 => screen.WorkingArea, _ => _normal };
+        finally
+        {
+            ResumeLayout(false);
+            // Menu visibility can change before Show(), when WinForms skips reflow.
+            PerformLayout();
+        }
         if (_ready) SendConfig();
+    }
+
+    private void FitToDisplay(Screen? target = null)
+    {
+        if (_verify || _quitting) return;
+        var screen = target ?? Screen.FromRectangle(Bounds);
+        var area = screen.WorkingArea;
+        MinimumSize = new Size(Math.Min(area.Width, 960), Math.Min(area.Height, 580));
+        if (_mode != 0)
+        {
+            Bounds = _mode == 2 ? screen.Bounds : area;
+            return;
+        }
+        // A display may have been disconnected while the dashboard was hidden.
+        var w = Math.Clamp(_normal.Width, MinimumSize.Width, area.Width);
+        var h = Math.Clamp(_normal.Height, MinimumSize.Height, area.Height);
+        Bounds = new Rectangle(Math.Clamp(_normal.X, area.Left, area.Right - w),
+            Math.Clamp(_normal.Y, area.Top, area.Bottom - h), w, h);
+    }
+
+    private void MoveToMonitor(int direction)
+    {
+        var screens = Screen.AllScreens.OrderBy(s => s.Bounds.Left).ThenBy(s => s.Bounds.Top).ToArray();
+        if (screens.Length < 2) { Toast("Only one display is connected."); return; }
+        var current = Screen.FromRectangle(Bounds);
+        var index = Array.FindIndex(screens, s => s.DeviceName == current.DeviceName);
+        var target = screens[(index + direction + screens.Length) % screens.Length];
+        if (_mode == 0) _normal = Bounds;
+        _normal.Offset(target.WorkingArea.Left - current.WorkingArea.Left,
+            target.WorkingArea.Top - current.WorkingArea.Top);
+        FitToDisplay(target);
     }
 
     protected override void WndProc(ref Message m)
     {
         const int hitTest = 0x84, doubleClick = 0xA3, systemCommand = 0x112;
+        const int settingsChanged = 0x1A, displayChanged = 0x7E, dpiChanged = 0x2E0;
         if (m.Msg == doubleClick && m.WParam == 2)
         {
             SetMode(_mode == 1 ? 0 : 1);
             return;
         }
-        if (m.Msg == systemCommand && (m.WParam.ToInt32() & 0xFFF0) == 0xF020)
+        if (m.Msg == systemCommand)
         {
-            Hide();
-            return;
+            switch (m.WParam.ToInt32() & 0xFFF0)
+            {
+                case 0xF020: Hide(); return; // SC_MINIMIZE
+                case 0xF030 when _ready: SetMode(1); return; // SC_MAXIMIZE
+            }
         }
         base.WndProc(ref m);
+        const int setWorkArea = 0x2F;
+        if ((m.Msg is displayChanged or dpiChanged || m.Msg == settingsChanged && m.WParam == setWorkArea) &&
+            _ready && !_verify && !_quitting && !_refitPending && IsHandleCreated)
+        {
+            _refitPending = true;
+            BeginInvoke(() =>
+            {
+                _refitPending = false;
+                if (_mode == 0) _normal = Bounds;
+                FitToDisplay();
+                SendConfig();
+            });
+        }
         if (m.Msg != hitTest || _mode != 0) return;
         var pt = PointToClient(Cursor.Position);
         bool l = pt.X < 6, r = pt.X >= Width - 6, t = pt.Y < 6, b = pt.Y >= Height - 6;
@@ -184,7 +251,8 @@ internal sealed partial class Dashboard : Form
         ShowInTaskbar = true;
         if (!Visible) Show();
         if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal;
-        if (_mode != 0) SetMode(_mode);
+        if (_mode == 0) _normal = Bounds;
+        SetMode(_mode);
         Activate();
     }
 
@@ -228,7 +296,7 @@ internal sealed partial class Dashboard : Form
             _view.CoreWebView2.PostWebMessageAsJson(json);
     }
     private void Send(object value) => Post(JsonSerializer.Serialize(value, Json));
-    private void SendConfig() => Send(new { type = "config", config = _config, mode = _mode });
+    private void SendConfig() => Send(new { type = "config", config = _config, mode = _mode, screens = Screen.AllScreens.Length });
     private void Toast(string message) => Send(new { type = "toast", message });
     private void Persist(Preferences settings)
     {

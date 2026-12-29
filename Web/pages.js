@@ -28,44 +28,6 @@ function delta(t){
  return hint(span('delta '+(n<0?'neg':''),n==null?'New':(n>0?'+':'')+n+'%'),
   t.recent+' stories in 7 days · '+t.previous+' in the preceding 7 days');
 }
-function trendsCard(){
- const list=data.result.trends.slice().sort((a,b)=>Number(b.emerging)-Number(a.emerging)).slice(0,6);
- return div('panel topics-card',panelHead('trend','Rising topics',menuLink('View all',()=>navigate('trend'))),
-  !list.length?blank('Tracking coverage','Topic activity will appear here.'):
-  div('trend-list',list.map((t,j)=>{
-   const v=buckets(data.week.filter(i=>i.terms.includes(t.name)),7);
-   return action(el('button','trend-row',color(span('dot'),colors[j]),
-    hint(span('clip',t.name),t.name),spark(v,colors[j],true),span('num',num(t.recent)),delta(t)),
-    ()=>navigate('feed',{term:t.name,range:7}));
-  })));
-}
-function overview(){
- const all=data.result.items,week=data.week,urgent=week.filter(i=>i.urgent);
- const sources=data.sources.filter(s=>s.enabled),ok=sources.filter(s=>s.checked&&!s.error);
- const high=week.filter(i=>i.score>=60);
- const growing=week.filter(i=>i.terms.some(t=>data.emerging.has(t)));
- function metric(text,key,value,sub,c,graph,fn){
-  const n=el('button','panel metric',div('metric-name',icon(key,18),text),
-    div('value',value),div('metric-note',sub),graph);
-  return action(color(n,c),fn);
- }
- const uptime=div('uptime',sources.map(s=>hint(span(s.checked?s.error?'off':'on':''),s.name)));
- const stats=div('stats',
-  metric('Stories indexed','feed',num(all.length),num(week.filter(i=>age(i.story.published)<day).length)+' in the last 24h',
-   colors[0],spark(buckets(week),colors[0]),()=>navigate('feed')),
-  metric('High priority','priority',num(high.length),urgent.length+' urgent · 7 days',
-   colors[3],spark(buckets(high),colors[3]),()=>navigate('feed',{view:'high',range:7})),
-  metric('Emerging topics','trend',num(data.emerging.size),num(growing.length)+' stories · 7 days',
-   colors[2],spark(buckets(growing),colors[2]),()=>{state.trend='emerging';navigate('trend')}),
-  metric('Sources online','sources',[num(ok.length),span('muted',' / '+sources.length)],
-   sources.filter(s=>s.error).length?sources.filter(s=>s.error).length+' unavailable':data.config.lastRun?'Checked '+ago(data.config.lastRun).toLowerCase():'Checking sources',
-   colors[1],uptime,()=>navigate('sources')));
- const f={view:state.tab};
- const table=div('panel',panelHead('pulse','News feed',
-   tabs([['top','Top stories'],['latest','Latest'],['emerging','Emerging'],['urgent','Urgent']],state.tab,v=>{state.tab=v;render()}),
-   menuLink('Open feed',()=>navigate('feed',f))),storyTable(filtered(f),14));
- return div('stack home',stats,div('features',worldPanel(),trendsCard(),fieldChart(week)),table);
-}
 function filtered(f){
  let list=data.result.items;
  if(state.page==='saved')list=list.filter(i=>i.story.saved);
@@ -273,7 +235,7 @@ function settingsPage(){
   div('panel padded stack',row(icon('settings'),title('Window & startup')),
   setting('topmost','Always on top','Keep SignalWatch above other windows.'),
   setting('closeToTray','Close to tray','Keep monitoring when the window is closed.'),
-  setting('fullScreen','Full screen at launch','Press F11 to switch at any time.'),
+  setting('fullScreen','Full screen at launch','Turn off to start maximized. Press F11 to switch views at any time.'),
   setting('startMinimized','Start minimized','Open in the notification area.'),
   setting('autoStart','Start with Windows','Launch in the tray when you sign in.'),
   row(muted('Minimize always sends SignalWatch to the tray.'),fill(),btn('Exit app','exit',()=>send('quit'))))),

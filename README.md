@@ -2,9 +2,17 @@
 
 A Windows news monitor for emerging technology, cybersecurity, biosecurity, hardware and related fields. SignalWatch collects public RSS and Atom feeds, ranks stories locally and shows which topics are gaining coverage across publishers.
 
-**[Download the Windows x64 installer](https://github.com/ultros/SignalWatch/releases/download/v1.1.0/SignalWatch-1.1.0-win-x64-Setup.exe)** · [Releases and SHA-256 checksums](https://github.com/ultros/SignalWatch/releases) · [License](LICENSE)
+**[Download the Windows x64 installer](https://github.com/ultros/SignalWatch/releases/download/v1.2.0/SignalWatch-1.2.0-win-x64-Setup.exe)** · [Releases and SHA-256 checksums](https://github.com/ultros/SignalWatch/releases) · [License](LICENSE)
 
-![SignalWatch dashboard with global news mentions, topic momentum and ranked news](docs/overview.png)
+![Full-screen SignalWatch dashboard with the peak story score, global coverage, rising topics and ranked news](docs/overview.png)
+
+## Full-screen dashboard
+
+SignalWatch opens in borderless full screen, including on the first launch after upgrading from 1.0 or 1.1. Press **F11** to switch to a maximized desktop window with the menu bar and taskbar visible. To keep that launch mode, turn off **Settings → Window & startup → Full screen at launch**. Use the menu button at upper left or **Alt+F** to open the native menu while in full screen.
+
+The three-column layout takes inspiration from [AllianceWatch](https://github.com/ultros/alliance-watch). The left column tracks the highest-scoring story of the week, rising topics and field coverage. Click the gauge to read that story. The center displays the coverage map above a separately scrolling news feed. The right column shows feed health, hourly news volume and shortcuts to the rest of the app. Click the SignalWatch name to return to the dashboard.
+
+On a multi-monitor desktop, use the monitor button or **Ctrl+Shift+Left / Right** to move between screens. Choose the expand button on the map to fill the workspace. Zoom with the mouse wheel or the plus and minus buttons, drag to pan, and use the crosshair to reset. Press **Esc** to restore the dashboard. The pause button stops map motion. Animation also stops while the window is hidden.
 
 ## Getting started
 
@@ -24,7 +32,7 @@ A Windows news monitor for emerging technology, cybersecurity, biosecurity, hard
 | Reopen | Double-click the tray icon or launch SignalWatch again |
 | Stop monitoring completely | Tray menu → **Exit** or Settings → **Exit app** |
 
-Always on top, full screen at launch, start minimized and start with Windows are optional. Start with Windows launches in the tray. Automatic scans can be paused from the tray menu. To upgrade or uninstall, first exit SignalWatch from the tray.
+Always on top, start minimized and start with Windows are optional. Start with Windows launches in the tray. Automatic scans can be paused from the tray menu. To upgrade or uninstall, first exit SignalWatch from the tray.
 
 ## Menus and updates
 
@@ -43,7 +51,7 @@ Checks send the app version in the request to GitHub. Your feeds, stories and pr
 
 - **News scores** range from 0 to 100. Publication age, matched topics, user watch terms, headline urgency, coverage growth and explicit ratings contribute. A high score indicates relevance. It cannot establish accuracy, real-world severity or whether a product claim works.
 - **Emerging topics** compare a rolling seven-day window to the preceding seven days. A topic needs different headlines from at least two publishers, two additional stories and at least 50% growth. Recurring headline phrases are discovered alongside the built-in catalog. A short feed history can inflate growth rates. New means zero prior mentions in the available data.
-- **Global coverage** estimates mentions in headlines and summaries using a local place-name list. Click a marker to filter news. Lines join countries or regions mentioned together. Locations can be ambiguous and do not establish incident origins.
+- **Global coverage** estimates mentions in headlines and summaries using a local place-name list. Click a marker, its label or the location count to explore the coverage. Arcs join places named together in a story. Their motion has no directional significance. Marker colors reflect story counts. Locations can be ambiguous and do not establish incident origins. Terrain and borders are packaged locally.
 - **Tray alerts** apply to newly inserted, unread urgent stories from the past 24 hours. The default score threshold is 70 with a 12-hour topic cooldown and up to three entries in a single notification per scan. The rules can miss, misclassify or delay events. Verify important information with the original publisher.
 - **SEO & AEO** ranks phrases from feed coverage, separates headline questions from suggested research questions, and lists public social accounts found in feeds and publisher navigation. Select a topic to see related accounts. Story associations do not establish account ownership. Search traffic, social engagement and AI citations are not measured. CSV export is available here and in the news feed.
 
@@ -80,10 +88,13 @@ dotnet run --project verification/updates -c Release -- --live
 node verification/locations/check.cjs
 dotnet build SignalWatch.csproj -c Debug
 dotnet .\bin\Debug\net10.0-windows\SignalWatch.dll --verify --live --check-update
+dotnet .\bin\Debug\net10.0-windows\SignalWatch.dll --verify --layout
 .\Publish.ps1
 ```
 
-The debug verification run uses a separate `%LOCALAPPDATA%\SignalWatch.Verification` directory. The `--live` flag fetches public feeds and `--check-update` exercises the manual GitHub check. Test screenshots and logs remain there. Installer output and its checksum go to `artifacts\installer`.
+The debug verification run uses a separate `%LOCALAPPDATA%\SignalWatch.Verification` directory. The `--live` flag fetches public feeds and `--check-update` exercises GitHub checks. The `--layout` run checks the dashboard from 960×580 to 3440×1440 and captures example screens. Test screenshots and logs remain there. Installer output and its checksum go to `artifacts\installer`.
+
+The packaged map files are ready to use. To regenerate them from the pinned Natural Earth archives, run `dotnet run --project verification/geodata -c Release` from the repository root.
 
 ## License and credit
 

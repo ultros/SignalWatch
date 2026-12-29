@@ -26,10 +26,11 @@ internal sealed partial class Dashboard
         _bar.GripStyle = ToolStripGripStyle.Hidden;
         _bar.Padding = new Padding(9, 2, 4, 3);
         _bar.ShowItemToolTips = true;
+        _bar.MenuDeactivate += (_, _) => DismissFullScreenMenu();
         _bar.MouseDown += (_, e) =>
         {
             if (e.Button != MouseButtons.Left || _bar.GetItemAt(e.Location) != null) return;
-            if (e.Clicks > 1) SetMode(_mode == 0 ? 1 : 0);
+            if (e.Clicks > 1) SetMode(_mode == 1 ? 0 : 1);
             else if (_mode == 0) { ReleaseCapture(); SendMessage(Handle, 0xA1, 2, 0); }
         };
         MainMenuStrip = _bar;
@@ -68,7 +69,13 @@ internal sealed partial class Dashboard
         Separator(view);
         var pin = Add(view, "Always on to&p", () => Persist(_config with { Topmost = !_config.Topmost }));
         var full = Add(view, "&Full screen", () => SetMode(_mode == 2 ? _beforeFullscreen : 2), "F11");
-        view.DropDownOpening += (_, _) => { pin.Checked = _config.Topmost; full.Checked = _mode == 2; };
+        var monitor = Add(view, "&Move to next monitor", () => MoveToMonitor(1), "Ctrl+Shift+Right");
+        view.DropDownOpening += (_, _) =>
+        {
+            pin.Checked = _config.Topmost;
+            full.Checked = _mode == 2;
+            monitor.Enabled = Screen.AllScreens.Length > 1;
+        };
 
         var tools = TopMenu("&Tools");
         var scan = Add(tools, "&Automatic news scans", () => Persist(_config with { Automatic = !_config.Automatic }));
@@ -110,16 +117,31 @@ internal sealed partial class Dashboard
         };
         _bar.Items.Add(item);
         _topMenus[item.Name[..1].ToLowerInvariant()] = item;
+        item.DropDownClosed += (_, _) => DismissFullScreenMenu();
         return item;
     }
 
     private void OpenMenu(string key)
     {
         if (!_topMenus.TryGetValue(key.ToLowerInvariant(), out var item)) return;
+        if (!item.HasDropDownItems) { item.PerformClick(); return; }
+        _bar.Visible = true;
         _bar.Focus();
         item.Select();
-        if (item.HasDropDownItems) item.ShowDropDown();
-        else item.PerformClick();
+        item.ShowDropDown();
+    }
+
+    private void DismissFullScreenMenu()
+    {
+        if (_mode != 2 || _quitting || !_bar.Visible || !IsHandleCreated) return;
+        // The old list closes first when moving between File, Edit, View and Help.
+        BeginInvoke(() =>
+        {
+            if (_mode != 2 || _quitting || !_bar.Visible ||
+                _topMenus.Values.Any(item => item.HasDropDownItems && item.DropDown.Visible)) return;
+            _bar.Visible = false;
+            if (ContainsFocus && _ready) _view.Focus();
+        });
     }
 
     private ToolStripMenuItem WindowButton(string label, string glyph, Action call)
@@ -190,11 +212,11 @@ internal sealed partial class Dashboard
 
     private sealed class MenuTheme : ToolStripProfessionalRenderer
     {
-        public static readonly Color Surface = Color.FromArgb(11,19,31);
-        public static readonly Color Flyout = Color.FromArgb(17,29,43);
-        public static readonly Color TextColor = Color.FromArgb(205,220,235);
-        public static readonly Color Accent = Color.FromArgb(69,225,196);
-        private static readonly Color Line = Color.FromArgb(42,61,82);
+        public static readonly Color Surface = Color.FromArgb(5,18,22);
+        public static readonly Color Flyout = Color.FromArgb(9,30,36);
+        public static readonly Color TextColor = Color.FromArgb(205,232,234);
+        public static readonly Color Accent = Color.FromArgb(70,229,218);
+        private static readonly Color Line = Color.FromArgb(27,65,72);
 
         protected override void OnRenderToolStripBackground(ToolStripRenderEventArgs e) =>
             e.Graphics.Clear(e.ToolStrip is MenuStrip ? Surface : Flyout);
@@ -202,13 +224,14 @@ internal sealed partial class Dashboard
         protected override void OnRenderMenuItemBackground(ToolStripItemRenderEventArgs e)
         {
             if (!e.Item.Selected && !e.Item.Pressed) return;
-            var color = e.Item.AccessibleName == "Close" ? Color.FromArgb(181,47,71) : Color.FromArgb(31,57,75);
+            var color = e.Item.AccessibleName == "Close" ? Color.FromArgb(181,47,71) : Color.FromArgb(21,65,70);
             using var brush = new SolidBrush(color);
             e.Graphics.FillRectangle(brush, new Rectangle(Point.Empty, e.Item.Size));
         }
         protected override void OnRenderItemText(ToolStripItemTextRenderEventArgs e)
         {
-            e.TextColor = e.Item.Selected ? Color.White : e.Item.ForeColor;
+            e.TextColor = !e.Item.Enabled ? Color.FromArgb(118, 138, 158)
+                : e.Item.Selected ? Color.White : e.Item.ForeColor;
             base.OnRenderItemText(e);
         }
         protected override void OnRenderToolStripBorder(ToolStripRenderEventArgs e)

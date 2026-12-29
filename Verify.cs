@@ -30,7 +30,7 @@ internal sealed partial class Dashboard
             preview.Position = 0;
             using var body = Image.FromStream(preview);
             using var window = new Bitmap(ClientSize.Width, ClientSize.Height);
-            _bar.DrawToBitmap(window, _bar.Bounds);
+            if (_bar.Visible) _bar.DrawToBitmap(window, _bar.Bounds);
             using (var graphics = Graphics.FromImage(window))
                 graphics.DrawImageUnscaled(body, _view.Left, _view.Top);
             window.Save(Path.Combine(_folder, id + ".png"),System.Drawing.Imaging.ImageFormat.Png);
@@ -44,8 +44,81 @@ internal sealed partial class Dashboard
         foreach (var s in _store.Sources()) Log($"{s.Name} {s.Count} {s.Error}");
         await Task.Delay(200);
         await Js("document.querySelector('#toast').classList.remove('visible')");
+        await Check("offline terrain loaded","document.querySelector('.world')?.dataset.ready==='true'");
+        await Check("full screen on launch", "mode===2 && document.querySelector('.main-menu')!==null && !document.querySelector('header').innerText.includes('null')");
+        if (_bar.Visible || _view.Bounds != ClientRectangle) throw new Exception("Full screen did not fill the window.");
         await Shot("overview");
-        if (_topMenus.Count != 6 || _view.Top != _bar.Bottom) throw new Exception("Menu layout mismatch.");
+        if (_topMenus.Count != 6 || _view.Top != (_bar.Visible ? _bar.Bottom : 0)) throw new Exception("Menu layout mismatch.");
+        if (Environment.GetCommandLineArgs().Contains("--layout"))
+        {
+            foreach (var (id,width,height) in new[] { ("laptop",1366,768), ("compact",960,580), ("wide",1920,1080), ("qhd",2560,1440), ("ultra",3440,1440) })
+            {
+                Size = new Size(width,height);
+                await Shot(id);
+                var overflow = await Js("""
+                  [...document.querySelectorAll('header,footer,.panel,.panel-head,.board,.launch-list,.news-window,.nav-label,.screen-controls')]
+                  .filter(n=>n.scrollWidth>n.clientWidth+1 || !n.matches('.news-window')&&n.scrollHeight>n.clientHeight+1)
+                  .map(n=>[n.className,n.scrollWidth-n.clientWidth,n.scrollHeight-n.clientHeight])
+                  """);
+                Log("Layout "+id+" "+overflow);
+                if (overflow != "[]") throw new Exception("Clipped controls at " + id);
+                await Js("navigate('trend')");
+                await Check("page header fits at " + id,"document.querySelector('header').scrollWidth<=innerWidth");
+                await Js("navigate('overview')");
+            }
+            Size = new Size(960,580);
+            _view.ZoomFactor = 1.25;
+            await Shot("scaled");
+            await Check("scaled window controls fit","document.querySelector('header').scrollWidth<=innerWidth && document.querySelector('.board').scrollWidth<=innerWidth");
+            _view.ZoomFactor = 1;
+            Size = new Size(1600,960);
+            await Js("document.querySelector('.expand-map').click()");
+            await Shot("expanded");
+            await Js("document.querySelector('.expand-map').click()");
+            SetMode(1);
+            await Shot("maximized");
+            Log("Errors: "+await Js("issues"));
+            Quit();
+            return;
+        }
+        await Check("header menu and monitor commands", """
+          (()=>{
+            const original=send,calls=[];
+            try{
+              send=(op,options)=>calls.push(op+(options?.direction||''));
+              document.querySelector('.main-menu').click();
+              if(screens>1){
+                document.querySelector('.screen-controls [aria-label^="Next monitor"]').click();
+                window.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowLeft',ctrlKey:true,shiftKey:true}));
+                window.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight',ctrlKey:true,shiftKey:true}));
+              }
+              return calls.join(' ')===(screens>1?'toggleMenu monitor1 monitor-1 monitor1':'toggleMenu');
+            }finally{send=original}
+          })()
+          """);
+        await Js("document.querySelector('.full-button').click()");
+        await Check("restore to desktop maximized","mode===1 && !document.querySelector('.main-menu') && !document.querySelector('header').innerText.includes('null')");
+        if (!_bar.Visible || _view.Top!=_bar.Bottom) throw new Exception("Maximized desktop menu missing.");
+        await Js("window.dispatchEvent(new KeyboardEvent('keydown',{key:'F11'}))");
+        await Check("F11 back to full screen","mode===2 && document.querySelector('.world')?.dataset.ready==='true'");
+        await Js("document.querySelector('.expand-map').click()");
+        await Check("map expands","document.querySelector('.map-focus .world')?.clientWidth>innerWidth*.9 && document.querySelector('.world')?.dataset.ready==='true'");
+        await Js("document.querySelector('.map-zoom button').click()");
+        await Check("map zoom","document.querySelector('.world').dataset.zoom==='1.50'");
+        await Js("document.querySelector('.map-zoom button:last-child').click()");
+        await Check("map reset","document.querySelector('.world').dataset.zoom==='1.00'");
+        await Js("window.wasMoving=playMap;document.querySelector('.playback').click()");
+        await Check("map motion toggled","playMap!==window.wasMoving");
+        await Js("document.querySelector('.playback').click();window.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}))");
+        await Check("Esc exits map only","!state.mapOnly && mode===2 && document.querySelectorAll('.launch').length===10");
+        await Js("document.querySelector('.map .tabs button').click()");
+        await Check("coverage period","state.mapRange===1 && document.querySelector('.map .selected').textContent==='24H'");
+        await Js("document.querySelectorAll('.map .tabs button')[1].click();document.querySelector('.places').click()");
+        await Check("place list","popup.open && popup.innerText.includes('Locations mentioned')");
+        await Js("closeDialog();document.querySelector('.launch').click()");
+        await Check("workspace navigation","state.page==='feed' && !!document.querySelector('#sidebar .nav')");
+        await Js("document.querySelector('.wordmark').click()");
+        await Check("brand returns to overview","state.page==='overview' && !!document.querySelector('.gauge')");
         _topMenus["a"].PerformClick();
         await Check("About shows the installed version", $"popup.open && popup.innerText.includes('v{ReleaseCheck.Installed}')");
         await Shot("about");

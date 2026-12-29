@@ -28,7 +28,8 @@ public record Preferences
     public bool Topmost { get; init; }
     public bool CloseToTray { get; init; } = true;
     public bool StartMinimized { get; init; }
-    public bool FullScreen { get; init; }
+    public bool FullScreen { get; init; } = true;
+    public bool HasDisplayPreference { get; init; }
     public bool AutoStart { get; init; }
     public string[] Muted { get; init; } = [];
     public string[] WatchTerms { get; init; } = [];

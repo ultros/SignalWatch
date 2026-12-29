@@ -24,6 +24,7 @@ function updatePanel(){
 }
 function displayUpdate(m){
  releaseInfo=m;
+ updateLink();
  if(m.show){
   modal(title('SignalWatch updates'),updatePanel(),el('hr'),
    muted('Checks use the official SignalWatch release on GitHub. Downloads and installation are always manual.'),
@@ -45,12 +46,12 @@ const shortcuts=[
  ['Add a feed','Ctrl+N'],['Scan now','F5'],['Find stories','Ctrl+K'],
  ['Export stories to CSV','Ctrl+E'],['Back up the database','Ctrl+Shift+B'],
  ['Watch a term','Ctrl+Shift+W'],['Settings','Ctrl+,'],['Full screen','F11'],
- ['Quick start','F1'],['Keyboard shortcuts','Ctrl+/'],['Exit SignalWatch','Ctrl+Q']
+ ['Move to another monitor','Ctrl+Shift+← / →'],['Quick start','F1'],['Keyboard shortcuts','Ctrl+/'],['Exit SignalWatch','Ctrl+Q']
 ];
 function showGuide(){
  modal(title('Quick start'),
-  title('1. Collect news',3),muted('Use Scan now to read enabled sources. Under Settings, choose an interval. Minimize to keep monitoring in the tray.'),
-  title('2. Follow topics',3),muted('Use the topic tree or add a term under Edit. Select a map marker for location mentions. Click a headline to see the source and score.'),
+  title('1. Collect news',3),muted('Use Scan now to read enabled sources. Choose an interval under Settings. Minimize to keep monitoring in the tray. The gauge shows the highest story score in the past week.'),
+  title('2. Follow topics',3),muted('Add a term under Edit. Select a map marker for mentions or expand the map to explore. Click a headline to see the source and score. Press F11 to switch between full screen and the desktop.'),
   title('3. Tune your results',3),muted('Rate stories to adjust local ranking. Mute a subject to silence its notifications without removing coverage.'),
   title('4. Share a report',3),muted('Create a Top 5 infographic or export stories to CSV. Check source claims before sharing.'),
   div('wrap',btn('Keyboard shortcuts',null,showKeys),externalButton('Online guide','guide')));

@@ -1,5 +1,5 @@
 'use strict';
-let data,mode=1,progress={},popupStory,toastTimer;
+let data,mode=2,screens=1,progress={},popupStory,toastTimer;
 const names={overview:'Overview',feed:'News feed',trend:'Emerging topics',tree:'Topic tree',hardware:'Hardware',
  seo:'SEO & AEO',reports:'Top 5 reports',saved:'Saved stories',alerts:'Alerts',sources:'Sources',settings:'Settings'};
 let state={page:'overview',mapRange:7,tab:'top',filters:{},limit:50,seo:'keywords',trend:'all',tree:'Cybersecurity'};
@@ -9,7 +9,7 @@ const groupColor=g=>colors[data.groups.indexOf(g)]||'#85a4bd';
 function isHardware(i){return data.bySource.get(i.story.sourceUrl)==='Hardware'||i.topics.some(t=>data.byTopic.get(t)==='Hardware')}
 function navigate(page,filters={}){
  $('#search')?.blur();
- closeDialog();state.page=page;state.limit=50;state.filters=filters;main.scrollTop=0;
+ closeDialog();state.page=page;state.limit=50;state.filters=filters;state.mapOnly=false;main.scrollTop=0;
  if(page==='alerts'&&unread())send('readAlerts');
  render();
 }
@@ -60,59 +60,19 @@ function showStory(url){
  popup.scrollTop=old;
  if(!s.seen){s.seen=true;send('seen',{url,value:1})}
 }
-function shell(){
- document.body.classList.toggle('windowed',mode===0);
- const cfg=data.config;
- const nav=k=>{
-  const n=k==='alerts'?unread():k==='saved'?data.result.items.filter(i=>i.story.saved).length:0;
-  return hint(action(el('button','nav'+(k===state.page?' active':''),icon(k,19),span('nav-label',names[k]),
-    n?span('badge',num(n)):null),()=>navigate(k)),names[k]);
- };
- const connected=data.sources.filter(s=>s.enabled&&s.checked&&!s.error).length;
- const running=cfg.automatic&&data.sources.some(s=>s.enabled);
- const status=!running?'Paused':!cfg.lastRun?'Starting':connected?'Monitoring':'Offline';
- const system=div('system',row(span('light '+(running&&connected?'':'idle')),span('nav-label',status)),
-  div('next',cfg.automatic?('Every '+(cfg.intervalHours===1?'hour':cfg.intervalHours===168?'week':cfg.intervalHours+' hours')):'Manual scans'));
- const links=div('links',label('Workspace'),['overview','feed','trend','tree','hardware','saved'].map(nav),
-  label('Analysis'),['seo','reports'].map(nav),label('Monitor'),['alerts','sources'].map(nav));
- const sidebar=$('#sidebar'),position=sidebar.querySelector('.links')?.scrollTop||0;
- sidebar.replaceChildren(div('brand',icon('logo',33),span('brand-text','Signal',span('accent','Watch'))),
-  links,div('side-end',nav('settings'),system));
- links.scrollTop=position;
- const find=input('Search news, topics, sources…',state.filters.query||'');
- find.type='search';find.id='search';
- find.onkeydown=e=>{if(e.key==='Enter')navigate('feed',{query:find.value.trim()})};
- find.onsearch=()=>{if(!find.value&&state.filters.query)navigate('feed')};
- const prior=$('#search'),searching=prior===document.activeElement;
- if(searching)find.value=prior.value;
- const search=el('label','search',icon('search',17),find,el('kbd','','Ctrl K'));
- const clock=div('clock');clock.id='clock';
- const scan=btn('Scan now','refresh',()=>send('scan'),'primary');scan.id='scan';
- const bell=tool('alerts','Alerts',()=>navigate('alerts'),'bell');if(unread())bell.append(span('light'));
- $('#header').replaceChildren(title(names[state.page],1),search,fill(),clock,scan,bell,
-  tool('full','Full screen · F11',()=>send('full')));
- if(searching)find.focus();
- updateBar();
-}
-function updateBar(){
- if(!data||!$('#clock'))return;
- const now=new Date(),cfg=data.config;
- $('#clock').textContent=now.toISOString().slice(11,19)+' UTC';
- const scan=$('#scan');
- scan.disabled=!!progress.active;
- scan.replaceChildren(icon('refresh',16),progress.active?progress.finished+' / '+progress.total:'Scan now');
- scan.title=cfg.lastRun?'Last scan · '+stamp(cfg.lastRun):'Collect the latest news';
- $('.next').textContent=progress.active?'Scanning '+progress.finished+' / '+progress.total:
-  !cfg.automatic?'Manual scans':cfg.lastRun?'Next scan '+new Date(Date.parse(cfg.lastRun)+cfg.intervalHours*3600000)
-   .toLocaleString(undefined,{weekday:'short',hour:'2-digit',minute:'2-digit'}):'First scan pending';
-}
 function render(){
  if(!data)return;
  const previous=main.scrollTop;
+ const scrolls=[...main.querySelectorAll('[data-scroll]')].map(n=>[n.dataset.scroll,n.scrollTop]);
+ disposeMap();
  shell();
  const pages={overview,feed:feedPage,saved:feedPage,hardware:feedPage,tree:topicTree,trend:trendsPage,
   seo:seoPage,reports:window.reportPage,alerts:alertsPage,sources:sourcesPage,settings:settingsPage};
  main.replaceChildren(pages[state.page]());
+ for(const [key,y] of scrolls){
+  const target=main.querySelector('[data-scroll="'+key+'"]');
+  if(target)target.scrollTop=y;
+ }
  main.scrollTop=previous;
  if(popupStory&&popup.open)showStory(popupStory);
 }
@@ -132,10 +92,11 @@ window.chrome.webview.addEventListener('message',e=>{
   render();
  }
  if(m.type==='config'&&data){
-  const changed=JSON.stringify(data.config)!==JSON.stringify(m.config)||mode!==m.mode;
-  data.config=m.config;mode=m.mode;if(changed)render();
+  const changed=JSON.stringify(data.config)!==JSON.stringify(m.config)||mode!==m.mode||screens!==m.screens;
+  data.config=m.config;mode=m.mode;screens=m.screens||1;if(changed)render();
  }
  if(m.type==='progress'){progress=m;updateBar()}
+ if(m.type==='visibility'){mapVisible=m.visible;syncMotion()}
  if(m.type==='route')navigate(m.page);
  if(m.type==='updates')displayUpdate(m);
  if(m.type==='menu')handleMenu(m);
@@ -143,7 +104,11 @@ window.chrome.webview.addEventListener('message',e=>{
  if(m.type==='added')closeDialog();
 });
 window.addEventListener('keydown',e=>{
- if(e.key==='F11'||(e.key==='Escape'&&mode===2&&!popup.open)){e.preventDefault();send('full')}
+ if(e.key==='Escape'&&!popup.open&&state.mapOnly){e.preventDefault();state.mapOnly=false;render();return}
+ if(e.key==='F11'||(e.key==='Escape'&&mode===2&&!popup.open)){e.preventDefault();if(!e.repeat)send('full')}
+ if(e.ctrlKey&&e.shiftKey&&['ArrowLeft','ArrowRight'].includes(e.key)&&screens>1){
+  e.preventDefault();if(!e.repeat)send('monitor',{direction:e.key==='ArrowLeft'?-1:1});
+ }
  if(e.ctrlKey&&e.key.toLowerCase()==='k'){e.preventDefault();closeDialog();$('#search')?.select()}
  if(e.key==='F5'){e.preventDefault();send('scan')}
 });
